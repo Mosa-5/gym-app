@@ -136,7 +136,7 @@ const ReviewList: React.FC = () => {
                 <div className="flex items-start gap-4 2xl:gap-6">
                   {/* Avatar */}
                   <img
-                    src={review.profiles.avatar_url?.toString()}
+                    src={review.profiles?.avatar_url?.toString()}
                     alt=""
                     className="w-10 h-10 2xl:w-14 2xl:h-14 rounded-full object-cover flex-shrink-0"
                   />
@@ -145,7 +145,7 @@ const ReviewList: React.FC = () => {
                     {/* Header row */}
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <span className="text-sm 2xl:text-base font-semibold text-neutral-900 dark:text-white">
-                        {review.profiles.username}
+                        {review.profiles?.username || "Anonymous"}
                       </span>
                       <span className="text-xs 2xl:text-sm text-neutral-400 flex-shrink-0">
                         {formatTimestamp(review.created_at)}
@@ -265,13 +265,13 @@ const ReviewList: React.FC = () => {
                       <DialogTitle asChild>
                         <div className="flex items-center gap-4 2xl:gap-5">
                           <img
-                            src={selectedReview.profiles.avatar_url?.toString()}
+                            src={selectedReview.profiles?.avatar_url?.toString()}
                             alt=""
                             className="w-12 h-12 2xl:w-16 2xl:h-16 rounded-full object-cover ring-2 ring-neutral-200 dark:ring-neutral-700"
                           />
                           <div className="flex-1 min-w-0">
                             <span className="block text-base 2xl:text-lg font-bold text-neutral-900 dark:text-white truncate">
-                              {selectedReview.profiles.username}
+                              {selectedReview.profiles?.username || "Anonymous"}
                             </span>
                             <span className="block text-xs 2xl:text-sm text-neutral-400 mt-0.5">
                               {formatTimestamp(selectedReview.created_at)}

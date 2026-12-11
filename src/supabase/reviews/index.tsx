@@ -191,9 +191,13 @@ export type ProductReviews = {
   product_id: number | null;
   user_id: string | null;
   rating: string | null;
+  /**
+   * Null when the reviewer has no row in `public_profiles` (several existing
+   * reviews are like this), so every read needs a fallback.
+   */
   profiles: {
     avatar_url: string | null;
     username: string | null;
-  };
+  } | null;
   review_likes: { id: number }[] | null;
 };
