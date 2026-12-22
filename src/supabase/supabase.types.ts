@@ -133,19 +133,16 @@ export type Database = {
       };
       review_likes: {
         Row: {
-          id: number;
-          review_id: number | null;
-          user_id: string | null;
+          review_id: number;
+          user_id: string;
         };
         Insert: {
-          id?: number;
-          review_id?: number | null;
-          user_id?: string | null;
+          review_id: number;
+          user_id: string;
         };
         Update: {
-          id?: number;
-          review_id?: number | null;
-          user_id?: string | null;
+          review_id?: number;
+          user_id?: string;
         };
         Relationships: [
           {
@@ -274,8 +271,7 @@ export type Database = {
       };
     };
     Functions: {
-      decrement_like_count: { Args: { review_id: number }; Returns: undefined };
-      increment_like_count: { Args: { review_id: number }; Returns: undefined };
+      [_ in never]: never;
     };
     Enums: {
       [_ in never]: never;

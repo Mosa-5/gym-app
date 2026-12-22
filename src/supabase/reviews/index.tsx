@@ -13,7 +13,7 @@ export const getProductReviews = async (
       `
       *,
       profiles:public_profiles!user_id ( avatar_url, username ),
-      review_likes ( id )
+      review_likes ( user_id )
     `,
     )
     .eq("product_id", Number(productId))
@@ -89,7 +89,7 @@ export const toggleLike = async (reviewId: number, userId: string) => {
   // Check if the user already liked the review
   const { data: like, error: likeError } = await supabase
     .from("review_likes")
-    .select("id")
+    .select("review_id")
     .eq("review_id", reviewId)
     .eq("user_id", userId)
     .maybeSingle();
@@ -97,29 +97,24 @@ export const toggleLike = async (reviewId: number, userId: string) => {
   if (likeError && likeError.code !== "PGRST116")
     throw new Error(likeError.message);
 
+  // `reviews.like_count` is kept in step by a database trigger on
+  // review_likes, so only the like row itself is written here.
   if (like) {
-    // User has liked → Remove like & decrement `like_count`
     const { error: deleteError } = await supabase
       .from("review_likes")
       .delete()
-      .eq("id", like.id);
+      .eq("review_id", reviewId)
+      .eq("user_id", userId);
 
     if (deleteError) throw new Error(deleteError.message);
 
-    // Decrement like_count
-    await supabase.rpc("decrement_like_count", { review_id: reviewId });
-
     return { liked: false, change: -1 };
   } else {
-    // User has not liked → Add like & increment `like_count`
     const { error: insertError } = await supabase
       .from("review_likes")
       .insert([{ user_id: userId, review_id: reviewId }]);
 
     if (insertError) throw new Error(insertError.message);
-
-    // Increment like_count
-    await supabase.rpc("increment_like_count", { review_id: reviewId });
 
     return { liked: true, change: +1 };
   }
@@ -139,7 +134,7 @@ export const getLikedByUser = async (
 
   const { data, error } = await supabase
     .from("review_likes")
-    .select("id")
+    .select("review_id")
     .eq("review_id", reviewId)
     .eq("user_id", userId)
     .maybeSingle();
@@ -199,5 +194,5 @@ export type ProductReviews = {
     avatar_url: string | null;
     username: string | null;
   } | null;
-  review_likes: { id: number }[] | null;
+  review_likes: { user_id: string }[] | null;
 };
