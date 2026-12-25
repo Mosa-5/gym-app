@@ -35,20 +35,15 @@ const CartPage = () => {
       return;
     }
 
-    const orderItems = lines.map((item) => ({
-      productId: item.id,
-      name: item.name,
-      color: item.color,
-      price: item.price,
-      quantity: item.quantity,
-      category: item.category,
-      created_at: item.created_at,
-      description: item.description,
-      image_url: item.image_url,
-    }));
-
+    // Only ids and quantities: the database prices the order itself.
     placeOrder(
-      { userId: user.id, items: orderItems, totalPrice: totalCost },
+      {
+        userId: user.id,
+        items: lines.map((line) => ({
+          variantId: line.id,
+          quantity: line.quantity,
+        })),
+      },
       { onError: () => notify.error(t("cart.orderFailed")) },
     );
   };

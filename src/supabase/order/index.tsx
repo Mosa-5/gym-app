@@ -1,42 +1,32 @@
 import { supabase } from "../supabase";
 
+/**
+ * Places the order in the database: only which colours and how many are
+ * sent. `place_order` reads the prices (discounts included), writes the order
+ * with its snapshot and updates sales counts, so the browser can't set what
+ * the customer pays. Returns the new order's id.
+ */
 export const placeOrder = async ({
-  userId,
   items,
-  totalPrice,
 }: {
-  userId: string | undefined;
-  items: {
-    productId: number;
-    name: string;
-    /** Missing on orders placed before colour variants. */
-    color?: string;
-    price: number | string;
-    quantity: number;
-    category: string;
-    created_at: string;
-    description: string;
-    image_url: string[];
-  }[];
-  totalPrice: number;
-}): Promise<void> => {
-  if (!userId || !items || items.length === 0 || !totalPrice) {
-    throw new Error(
-      "User ID, items, and total price are required to place an order.",
-    );
+  items: { variantId: number; quantity: number }[];
+}): Promise<number> => {
+  if (items.length === 0) {
+    throw new Error("An order needs at least one item.");
   }
 
-  const { error } = await supabase.from("orders").insert([
-    {
-      user_id: userId,
-      item: items, // JSON array of cart items
-      total_price: totalPrice,
-    },
-  ]);
+  const { data, error } = await supabase.rpc("place_order", {
+    items: items.map((item) => ({
+      variant_id: item.variantId,
+      quantity: item.quantity,
+    })),
+  });
 
   if (error) {
     throw new Error(error.message);
   }
+
+  return data;
 };
 
 export const getUserOrders = async (

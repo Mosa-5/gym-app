@@ -354,7 +354,7 @@ export type Database = {
       };
     };
     Functions: {
-      [_ in never]: never;
+      place_order: { Args: { items: Json }; Returns: number };
     };
     Enums: {
       [_ in never]: never;
