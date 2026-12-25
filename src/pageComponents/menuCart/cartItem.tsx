@@ -1,6 +1,7 @@
 import { Trash2, Minus, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { CartItem as CartItemData } from "@/context/cart";
+import type { CartLine } from "@/context/cart/hooks/useCartLines";
+import { variantTitle } from "@/lib/productVariants";
 import {
   itemCardClass,
   itemImageClass,
@@ -13,7 +14,7 @@ import {
 } from "./menuCart.styles";
 
 interface CartItemProps {
-  product: CartItemData;
+  product: CartLine;
   changeQuantity: (id: number, action: "increment" | "decrement") => void;
   removeFromCart: (id: number) => void;
 }
@@ -24,6 +25,7 @@ const CartItem: React.FC<CartItemProps> = ({
   removeFromCart,
 }) => {
   const { t } = useTranslation();
+  const title = variantTitle(t, product);
 
   return (
     <div className={itemCardClass()}>
@@ -31,14 +33,14 @@ const CartItem: React.FC<CartItemProps> = ({
       <div className={itemImageClass()}>
         <img
           src={product.image_url[0]}
-          alt={product.name}
+          alt={title}
           className="w-full h-full object-cover"
         />
       </div>
 
       {/* Product details */}
       <div className="flex-1 min-w-0">
-        <h3 className={itemNameClass()}>{product.name}</h3>
+        <h3 className={itemNameClass()}>{title}</h3>
         <p className={itemCategoryClass()}>{product.category}</p>
 
         <div className="flex items-center justify-between mt-2 gap-3">
@@ -63,7 +65,7 @@ const CartItem: React.FC<CartItemProps> = ({
 
           {/* Price */}
           <span className={itemPriceClass()}>
-            ${(Number(product.price) * product.quantity).toFixed(2)}
+            ${(product.price * product.quantity).toFixed(2)}
           </span>
         </div>
       </div>

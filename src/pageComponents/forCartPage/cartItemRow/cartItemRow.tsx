@@ -1,6 +1,7 @@
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { CartItem as CartItemData } from "@/context/cart";
+import type { CartLine } from "@/context/cart/hooks/useCartLines";
+import { variantTitle } from "@/lib/productVariants";
 import {
   itemCardClass,
   itemImageClass,
@@ -14,7 +15,7 @@ import {
 } from "./cartItemRow.styles";
 
 interface CartItemRowProps {
-  product: CartItemData;
+  product: CartLine;
   changeQuantity: (id: number, action: "increment" | "decrement") => void;
   removeFromCart: (id: number) => void;
 }
@@ -25,21 +26,28 @@ const CartItemRow: React.FC<CartItemRowProps> = ({
   removeFromCart,
 }) => {
   const { t } = useTranslation();
+  const title = variantTitle(t, product);
 
   return (
     <div className={itemCardClass()}>
       {/* Image */}
       <img
         src={product.image_url[0]}
-        alt={product.name}
+        alt={title}
         className={itemImageClass()}
       />
 
       {/* Info + controls */}
       <div className="flex-1 min-w-0">
-        <h3 className={itemNameClass()}>{product.name}</h3>
+        <h3 className={itemNameClass()}>{title}</h3>
         <p className={itemUnitPriceClass()}>
-          ${Number(product.price).toFixed(2)} {t("cart.each")}
+          ${product.price.toFixed(2)}{" "}
+          {product.discount_active && (
+            <span className="line-through opacity-60">
+              ${product.full_price.toFixed(2)}
+            </span>
+          )}{" "}
+          {t("cart.each")}
         </p>
 
         {/* Quantity + total row */}
@@ -63,7 +71,7 @@ const CartItemRow: React.FC<CartItemRowProps> = ({
           </div>
 
           <span className={itemLineTotalClass()}>
-            ${(Number(product.price) * product.quantity).toFixed(2)}
+            ${(product.price * product.quantity).toFixed(2)}
           </span>
         </div>
       </div>

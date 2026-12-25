@@ -99,6 +99,7 @@
     "productCategory": "პროდუქტის კატეგორიები",
     "searchProducts": "პროდუქტების ძებნა...",
     "sortBy": "სორტირება",
+    "bestSelling": "ბესტ სელერი",
     "priceLowHigh": "ფასი: ზრდადობით",
     "priceHighLow": "ფასი: კლებით",
     "nameAZ": "სახელი: ა-ჰ",
@@ -320,6 +321,7 @@
     "lilac": "იასამნისფერი"
   },
   "product": {
-    "color": "ფერი:"
+    "color": "ფერი:",
+    "discount": "{{percent}}% ფასდაკლება"
   }
 }

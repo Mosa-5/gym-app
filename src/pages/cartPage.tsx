@@ -1,4 +1,6 @@
 import { useCartContext } from "@/context/cart/hooks/useCartContext";
+import { useCartLines } from "@/context/cart/hooks/useCartLines";
+import { Loader } from "@/pageComponents/loader/loader";
 import { usePlaceOrder } from "@/reactQuery/mutations/order";
 import { useAuthContext } from "@/context/auth/hooks/useAuthContext";
 import { notify } from "@/lib/notify";
@@ -15,6 +17,7 @@ const DELIVERY_COST = 2;
 const CartPage = () => {
   const { t } = useTranslation();
   const { cart, removeFromCart, clearCart, changeQuantity } = useCartContext();
+  const { lines, totalCost, totalItems, isLoading } = useCartLines();
   const { user } = useAuthContext();
   const { mutate: placeOrder, isPending } = usePlaceOrder();
 
@@ -23,33 +26,24 @@ const CartPage = () => {
     description: t("seo.cartDescription"),
   });
 
-  const totalCost = cart.reduce(
-    (acc, item) => acc + Number(item.price) * item.quantity,
-    0,
-  );
-  const totalItems = cart.reduce((acc, item) => acc + item.quantity, 0);
   const finalCost = totalCost + DELIVERY_COST;
 
   const handlePlaceOrder = () => {
-    if (cart.length === 0) return;
+    if (lines.length === 0) return;
     if (user === null) {
       notify.error(t("cart.needSignIn"));
       return;
     }
 
-    const orderItems = cart.map((item) => ({
-      productId: item.id,
-      name: item.name,
-      price: item.price,
-      quantity: item.quantity,
-      category: item.category,
-      created_at: item.created_at,
-      description: item.description,
-      image_url: item.image_url,
-    }));
-
+    // Only ids and quantities: the database prices the order itself.
     placeOrder(
-      { userId: user.id, items: orderItems, totalPrice: totalCost },
+      {
+        userId: user.id,
+        items: lines.map((line) => ({
+          variantId: line.id,
+          quantity: line.quantity,
+        })),
+      },
       { onError: () => notify.error(t("cart.orderFailed")) },
     );
   };
@@ -59,14 +53,16 @@ const CartPage = () => {
       <CartHero totalItems={totalItems} />
 
       <div className="max-w-screen-lg 2xl:max-w-[1400px] mx-auto px-4 sm:px-6 2xl:px-8 py-8 2xl:py-12 pb-20 2xl:pb-28">
-        {cart.length === 0 ? (
+        {isLoading ? (
+          <Loader />
+        ) : cart.length === 0 ? (
           <EmptyCart />
         ) : (
           <div className="flex flex-col lg:flex-row gap-8 2xl:gap-12">
             {/* Left: Cart items */}
             <div className="flex-1">
               <div className="flex flex-col gap-4">
-                {cart.map((product) => (
+                {lines.map((product) => (
                   <CartItemRow
                     key={product.id}
                     product={product}
@@ -86,7 +82,7 @@ const CartPage = () => {
               deliveryCost={DELIVERY_COST}
               finalCost={finalCost}
               isPending={isPending}
-              disabled={cart.length === 0 || isPending}
+              disabled={lines.length === 0 || isPending}
               onPlaceOrder={handlePlaceOrder}
             />
           </div>

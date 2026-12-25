@@ -4,9 +4,16 @@ import { useParams, Link } from "react-router-dom";
 import { Package, ArrowLeft, Truck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useDocumentMeta } from "@/convenienceTools/useDocumentMeta";
+import { variantTitle } from "@/lib/productVariants";
 
 const OrderDetail = () => {
   const { t } = useTranslation();
+
+  // Orders placed before colour variants saved no colour: show the name alone.
+  const orderItemTitle = (item: { name: string; color?: string }) =>
+    item.color
+      ? variantTitle(t, { name: item.name, color: item.color })
+      : item.name;
   const { OrderId } = useParams();
 
   // Personal transactional page — keep it out of search results.
@@ -88,13 +95,13 @@ const OrderDetail = () => {
               >
                 <img
                   src={product.image_url[0]}
-                  alt={product.name}
+                  alt={orderItemTitle(product)}
                   className="w-20 h-20 sm:w-24 sm:h-24 2xl:w-32 2xl:h-32 rounded-xl object-cover flex-shrink-0 bg-neutral-100 dark:bg-neutral-800"
                 />
 
                 <div className="flex-1 min-w-0">
                   <h3 className="text-sm sm:text-base 2xl:text-lg font-bold text-neutral-900 dark:text-white truncate">
-                    {product.name}
+                    {orderItemTitle(product)}
                   </h3>
                   <p className="text-xs 2xl:text-sm text-neutral-400 mt-0.5 uppercase tracking-wider">
                     {product.category}

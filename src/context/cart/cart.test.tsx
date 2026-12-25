@@ -2,26 +2,12 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { CartProvider } from ".";
 import { useCartContext } from "./hooks/useCartContext";
-import type { CartItem } from "./index";
 
 /**
  * The cart is the only substantial piece of business logic in the app that is
  * not a thin wrapper over Supabase, and it is the one place where a silent bug
  * costs money — wrong quantities, lost items, a basket that empties on reload.
  */
-
-const product = (overrides: Partial<CartItem> = {}): CartItem =>
-  ({
-    id: 1,
-    name: "10mm Lever Belt",
-    price: 99,
-    quantity: 1,
-    category: "lever-belts",
-    created_at: "2026-01-01",
-    description: "",
-    image_url: [""],
-    ...overrides,
-  }) as CartItem;
 
 const renderCart = () =>
   renderHook(() => useCartContext(), { wrapper: CartProvider });
@@ -38,17 +24,16 @@ describe("cart", () => {
   it("adds an item", () => {
     const { result } = renderCart();
 
-    act(() => result.current.addToCart(product()));
+    act(() => result.current.addToCart(17));
 
-    expect(result.current.cart).to.have.lengthOf(1);
-    expect(result.current.cart[0].name).to.equal("10mm Lever Belt");
+    expect(result.current.cart).to.deep.equal([{ id: 17, quantity: 1 }]);
   });
 
   it("merges quantities instead of duplicating an existing product", () => {
     const { result } = renderCart();
 
-    act(() => result.current.addToCart(product({ quantity: 2 })));
-    act(() => result.current.addToCart(product({ quantity: 3 })));
+    act(() => result.current.addToCart(1, 2));
+    act(() => result.current.addToCart(1, 3));
 
     expect(result.current.cart).to.have.lengthOf(1);
     expect(result.current.cart[0].quantity).to.equal(5);
@@ -57,15 +42,15 @@ describe("cart", () => {
   it("keeps different products separate", () => {
     const { result } = renderCart();
 
-    act(() => result.current.addToCart(product({ id: 1 })));
-    act(() => result.current.addToCart(product({ id: 2, name: "Straps" })));
+    act(() => result.current.addToCart(1));
+    act(() => result.current.addToCart(2));
 
     expect(result.current.cart).to.have.lengthOf(2);
   });
 
   it("increments and decrements quantity", () => {
     const { result } = renderCart();
-    act(() => result.current.addToCart(product({ quantity: 2 })));
+    act(() => result.current.addToCart(1, 2));
 
     act(() => result.current.changeQuantity(1, "increment"));
     expect(result.current.cart[0].quantity).to.equal(3);
@@ -76,7 +61,7 @@ describe("cart", () => {
 
   it("never decrements below 1 — items must be removed explicitly", () => {
     const { result } = renderCart();
-    act(() => result.current.addToCart(product({ quantity: 1 })));
+    act(() => result.current.addToCart(1));
 
     act(() => result.current.changeQuantity(1, "decrement"));
     act(() => result.current.changeQuantity(1, "decrement"));
@@ -87,8 +72,8 @@ describe("cart", () => {
 
   it("removes only the requested item", () => {
     const { result } = renderCart();
-    act(() => result.current.addToCart(product({ id: 1 })));
-    act(() => result.current.addToCart(product({ id: 2 })));
+    act(() => result.current.addToCart(1));
+    act(() => result.current.addToCart(2));
 
     act(() => result.current.removeFromCart(1));
 
@@ -98,7 +83,7 @@ describe("cart", () => {
 
   it("clears everything", () => {
     const { result } = renderCart();
-    act(() => result.current.addToCart(product()));
+    act(() => result.current.addToCart(1));
 
     act(() => result.current.clearCart());
 
@@ -108,7 +93,7 @@ describe("cart", () => {
   describe("persistence", () => {
     it("survives a reload", () => {
       const first = renderCart();
-      act(() => first.result.current.addToCart(product({ quantity: 4 })));
+      act(() => first.result.current.addToCart(1, 4));
       first.unmount();
 
       // A fresh provider reads localStorage on mount, as a page load would.
@@ -120,11 +105,60 @@ describe("cart", () => {
 
     it("clearing empties the stored cart too", () => {
       const { result, unmount } = renderCart();
-      act(() => result.current.addToCart(product()));
+      act(() => result.current.addToCart(1));
       act(() => result.current.clearCart());
       unmount();
 
       expect(renderCart().result.current.cart).to.have.lengthOf(0);
+    });
+
+    it("stores only the variant id and quantity", () => {
+      const { result } = renderCart();
+      act(() => result.current.addToCart(20, 2));
+
+      expect(JSON.parse(localStorage.getItem("cart")!)).to.deep.equal([
+        { id: 20, quantity: 2 },
+      ]);
+    });
+
+    it("loads a cart saved before variants, keeping id and quantity", () => {
+      // The old format: a whole product per item, its id already a variant id.
+      localStorage.setItem(
+        "cart",
+        JSON.stringify([
+          {
+            id: 17,
+            name: "10mm Lever Belt",
+            price: "55.00",
+            quantity: 2,
+            category: "lever-belts",
+            created_at: "2026-01-01",
+            description: "",
+            image_url: [""],
+          },
+        ]),
+      );
+
+      expect(renderCart().result.current.cart).to.deep.equal([
+        { id: 17, quantity: 2 },
+      ]);
+    });
+
+    it("drops stored entries it can't use and keeps the rest", () => {
+      localStorage.setItem(
+        "cart",
+        JSON.stringify([
+          { id: 17, quantity: 1 },
+          { id: "x", quantity: 1 },
+          { id: 18, quantity: 0 },
+          null,
+          { id: 19 },
+        ]),
+      );
+
+      expect(renderCart().result.current.cart).to.deep.equal([
+        { id: 17, quantity: 1 },
+      ]);
     });
 
     it("recovers from corrupted storage rather than crashing", () => {

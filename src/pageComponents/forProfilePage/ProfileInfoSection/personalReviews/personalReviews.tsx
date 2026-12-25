@@ -15,6 +15,7 @@ import { useDeleteReview } from "@/reactQuery/mutations/reviews";
 import { notify } from "@/lib/notify";
 import { ThumbsUp, Trash2, ExternalLink, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { productPath } from "@/lib/productVariants";
 import { crosshatchPattern } from "@/lib/crosshatchPattern";
 
 const StarIcon = ({ filled }: { filled: boolean }) => (
@@ -231,7 +232,16 @@ const PersonalReviews = () => {
                   </div>
 
                   <Link
-                    to={`/dashboard/productDetail/${comment.product_id}`}
+                    // A review is about the product; the link opens the
+                    // colour its picture shows.
+                    to={
+                      comment.product.variant_id
+                        ? productPath({
+                            slug: comment.product.slug,
+                            id: comment.product.variant_id,
+                          })
+                        : `/dashboard/products/${comment.product.slug}`
+                    }
                     className="flex items-center gap-1.5 px-5 2xl:px-7 py-2.5 2xl:py-3 rounded-full text-xs 2xl:text-sm font-semibold bg-brand hover:bg-brand-hover text-white transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5 2xl:w-4 2xl:h-4" />

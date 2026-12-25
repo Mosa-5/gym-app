@@ -7,6 +7,7 @@ import { notify } from "@/lib/notify";
 import { mapWishlistItemData } from "@/supabase/wishlist";
 import { Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { productPath, variantTitle } from "@/lib/productVariants";
 import { crosshatchPattern } from "@/lib/crosshatchPattern";
 
 const Wishlist = () => {
@@ -22,11 +23,11 @@ const Wishlist = () => {
 
   const deleteWishlist = (
     userId: string,
-    productId: number,
+    variantId: number,
     e: React.MouseEvent<HTMLButtonElement>,
   ) => {
     e.preventDefault();
-    deleteWishlistItem({ userId: userId, productId: productId });
+    deleteWishlistItem({ userId: userId, variantId: variantId });
     notify.message(t("wishlist.removed"));
   };
 
@@ -77,7 +78,7 @@ const Wishlist = () => {
           {wishlistProducts.map((item) => (
             <Link
               key={item.id}
-              to={`/dashboard/productDetail/${item.product.id}`}
+              to={productPath(item.product)}
               className="group"
             >
               <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors">
@@ -85,7 +86,7 @@ const Wishlist = () => {
                 <div className="flex items-center justify-center p-6 overflow-hidden">
                   <img
                     src={item.product.image_url[0]}
-                    alt={item.product.name}
+                    alt={variantTitle(t, item.product)}
                     className="w-28 h-28 2xl:w-36 2xl:h-36 object-contain rounded-full"
                   />
                 </div>
@@ -93,7 +94,7 @@ const Wishlist = () => {
                 {/* Info */}
                 <div className="p-3 text-center">
                   <h3 className="text-sm 2xl:text-base font-semibold text-neutral-900 dark:text-white truncate">
-                    {item.product.name}
+                    {variantTitle(t, item.product)}
                   </h3>
                   <div className="mt-2">
                     <button

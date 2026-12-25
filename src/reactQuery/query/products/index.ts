@@ -3,15 +3,18 @@ import {
   getProductListBestSelling,
   getProductListWithCategory,
   getProductListWorstSelling,
-  getProductVariants,
+  getProductBySlug,
   getRelatedProducts,
   getSingleProduct,
+  getVariantsByIds,
+  CatalogRow,
+  mapCatalogData,
+  MappedProduct,
   PaginatedProducts,
-  Product,
   ProductFilters,
-  ProductVariantRow,
 } from "@/supabase/products";
 import {
+  keepPreviousData,
   useQuery,
   UseQueryOptions,
   UseQueryResult,
@@ -39,15 +42,15 @@ export const useGetFilteredProducts = <T = PaginatedProducts>({
   });
 };
 
-export const useGetProductListWithCategory = <T = Product[]>(
+export const useGetProductListWithCategory = <T = CatalogRow[]>(
   {
     queryOptions,
   }: {
-    queryOptions?: Omit<UseQueryOptions<Product[], Error, T>, "queryKey">;
+    queryOptions?: Omit<UseQueryOptions<CatalogRow[], Error, T>, "queryKey">;
   } = {},
   productType: string | undefined,
 ): UseQueryResult<T, Error> => {
-  return useQuery<Product[], Error, T>({
+  return useQuery<CatalogRow[], Error, T>({
     queryKey: ["productsWithCategory", productType],
     queryFn: () => {
       return getProductListWithCategory(productType);
@@ -64,12 +67,12 @@ export const useGetProductListWithCategory = <T = Product[]>(
   });
 };
 
-export const useGetProductListWithBestSelling = <T = Product[]>({
+export const useGetProductListWithBestSelling = <T = CatalogRow[]>({
   queryOptions,
 }: {
-  queryOptions?: Omit<UseQueryOptions<Product[], Error, T>, "queryKey">;
+  queryOptions?: Omit<UseQueryOptions<CatalogRow[], Error, T>, "queryKey">;
 } = {}): UseQueryResult<T, Error> => {
-  return useQuery<Product[], Error, T>({
+  return useQuery<CatalogRow[], Error, T>({
     queryKey: ["bestSellingProducts"],
     queryFn: getProductListBestSelling,
     staleTime: 60 * 1000,
@@ -77,12 +80,12 @@ export const useGetProductListWithBestSelling = <T = Product[]>({
   });
 };
 
-export const useGetProductListWithWorstSelling = <T = Product[]>({
+export const useGetProductListWithWorstSelling = <T = CatalogRow[]>({
   queryOptions,
 }: {
-  queryOptions?: Omit<UseQueryOptions<Product[], Error, T>, "queryKey">;
+  queryOptions?: Omit<UseQueryOptions<CatalogRow[], Error, T>, "queryKey">;
 } = {}): UseQueryResult<T, Error> => {
-  return useQuery<Product[], Error, T>({
+  return useQuery<CatalogRow[], Error, T>({
     queryKey: ["worstSellingProducts"],
     queryFn: getProductListWorstSelling,
     staleTime: 60 * 1000,
@@ -90,43 +93,37 @@ export const useGetProductListWithWorstSelling = <T = Product[]>({
   });
 };
 
-export const useGetRelatedProducts = <T = Product[]>(
+export const useGetRelatedProducts = <T = CatalogRow[]>(
   {
     queryOptions,
   }: {
-    queryOptions?: Omit<UseQueryOptions<Product[], Error, T>, "queryKey">;
+    queryOptions?: Omit<UseQueryOptions<CatalogRow[], Error, T>, "queryKey">;
   } = {},
-  category: string | undefined,
-  excludeId: number | undefined,
+  productId: number | undefined,
 ): UseQueryResult<T, Error> => {
-  return useQuery<Product[], Error, T>({
-    queryKey: ["relatedProducts", category, excludeId],
-    queryFn: () => getRelatedProducts(category as string, excludeId as number),
+  return useQuery<CatalogRow[], Error, T>({
+    queryKey: ["relatedProducts", productId],
+    queryFn: () => getRelatedProducts(productId as number),
     // The carousel calls every product hook and picks one by `carouselType`,
     // so this stays idle on the pages that aren't showing related products.
-    enabled: !!category && excludeId !== undefined,
+    enabled: productId !== undefined,
     staleTime: 60 * 1000,
     ...queryOptions,
   });
 };
 
-export const useGetProductVariants = <T = ProductVariantRow[]>(
+export const useGetProductBySlug = <T = CatalogRow[]>(
   {
     queryOptions,
   }: {
-    queryOptions?: Omit<
-      UseQueryOptions<ProductVariantRow[], Error, T>,
-      "queryKey"
-    >;
+    queryOptions?: Omit<UseQueryOptions<CatalogRow[], Error, T>, "queryKey">;
   } = {},
-  variantGroup: string | null | undefined,
+  slug: string | undefined,
 ): UseQueryResult<T, Error> => {
-  return useQuery<ProductVariantRow[], Error, T>({
-    queryKey: ["productVariants", variantGroup],
-    queryFn: () => getProductVariants(variantGroup as string),
-    // A product with no group has no colour options, so there is nothing to
-    // ask for — without this it would query for `variant_group=is.null`.
-    enabled: !!variantGroup,
+  return useQuery<CatalogRow[], Error, T>({
+    queryKey: ["productBySlug", slug],
+    queryFn: () => getProductBySlug(slug as string),
+    enabled: !!slug,
     staleTime: 60 * 1000,
     ...queryOptions,
   });
@@ -136,18 +133,37 @@ export const useGetSingleProduct = <T>(
   {
     queryOptions,
   }: {
-    queryOptions?: Omit<UseQueryOptions<Product, Error, T>, "queryKey">;
+    queryOptions?: Omit<UseQueryOptions<CatalogRow, Error, T>, "queryKey">;
   } = {},
   id: string | undefined,
 ): UseQueryResult<T, Error> => {
-  return useQuery<Product, Error, T>({
+  return useQuery<CatalogRow, Error, T>({
     queryKey: ["singleProduct", id],
     queryFn: () => {
       if (!id) {
-        throw new Error("User ID is undefined");
+        throw new Error("Variant ID is undefined");
       }
       return getSingleProduct(id);
     },
     ...queryOptions,
+  });
+};
+
+/**
+ * Catalogue rows for the given colours. The key uses the sorted ids, so
+ * changing a quantity or the cart's order doesn't refetch; adding a colour
+ * does, and keeps showing the previous rows meanwhile instead of emptying.
+ */
+export const useGetVariantsByIds = (
+  ids: number[],
+): UseQueryResult<MappedProduct[], Error> => {
+  const key = [...ids].sort((a, b) => a - b);
+
+  return useQuery<CatalogRow[], Error, MappedProduct[]>({
+    queryKey: ["variantsByIds", key],
+    queryFn: () => getVariantsByIds(key),
+    select: mapCatalogData,
+    enabled: key.length > 0,
+    placeholderData: keepPreviousData,
   });
 };

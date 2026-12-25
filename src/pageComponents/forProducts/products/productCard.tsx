@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import type { MappedProduct } from "@/supabase/products";
 import { crosshatchPattern } from "@/lib/crosshatchPattern";
 import { productSrcSet } from "@/lib/productImage";
+import { productPath, variantTitle } from "@/lib/productVariants";
+import CardPrice from "@/pageComponents/cardPrice/cardPrice";
 
 const gridItem = {
   hidden: { opacity: 0, y: 20 },
@@ -26,9 +28,10 @@ const ProductCard: React.FC<ProductCardProps> = ({
   onAddToWishlist,
 }) => {
   const { t } = useTranslation();
+  const title = variantTitle(t, product);
 
   return (
-    <Link to={`/dashboard/productDetail/${product.id}`}>
+    <Link to={productPath(product)}>
       <motion.div
         variants={gridItem}
         className="group relative rounded-2xl overflow-hidden cursor-pointer hover:brightness-110 transition-all duration-300"
@@ -55,7 +58,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
             src={product.image_url[0]}
             srcSet={productSrcSet(product.image_url[0])}
             sizes="(min-width: 1600px) 208px, (min-width: 640px) 160px, 96px"
-            alt={product.name}
+            alt={title}
             loading="lazy"
             // Aspect ratio for CLS. `w-auto` below is required alongside these:
             // they double as presentational hints setting `width: 768px`, which
@@ -64,14 +67,19 @@ const ProductCard: React.FC<ProductCardProps> = ({
             height={768}
             className="h-24 sm:h-40 2xl:h-52 w-auto object-contain rounded-full mb-4 sm:mb-6"
           />
-          <h3 className="text-xs sm:text-sm 2xl:text-lg font-semibold text-start w-full max-w-60 tracking-wide text-white truncate">
-            {product.name}
+          {/* title: the full name on hover when a long colour truncates it. */}
+          <h3
+            title={title}
+            className="text-xs sm:text-sm 2xl:text-lg font-semibold text-start w-full max-w-60 tracking-wide text-white truncate"
+          >
+            {title}
           </h3>
           <div className="flex flex-col items-stretch gap-2 sm:gap-3 w-full max-w-60">
             <div className="flex items-center justify-between gap-3 sm:gap-5">
-              <p className="text-xl sm:text-2xl 2xl:text-3xl font-black text-white">
-                ${Number(product.price).toFixed(2)}
-              </p>
+              <CardPrice
+                product={product}
+                className="text-xl sm:text-2xl 2xl:text-3xl"
+              />
               <div className="flex items-center gap-1">
                 {/* Mobile: single star + numeric rating */}
                 <div className="flex sm:hidden items-center gap-1">

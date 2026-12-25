@@ -6,7 +6,7 @@ import {
   useGetProductListWithCategory,
   useGetProductListWithWorstSelling,
 } from "@/reactQuery/query/products";
-import { mapProductTableData } from "@/supabase/products";
+import { mapCatalogData } from "@/supabase/products";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
@@ -14,6 +14,7 @@ import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import SectionHeading from "@/pageComponents/forHome/sectionHeading/sectionHeading";
 import { crosshatchPattern } from "@/lib/crosshatchPattern";
 import { productSrcSet } from "@/lib/productImage";
+import { productPath, variantTitle } from "@/lib/productVariants";
 
 interface CarouselProps {
   productType?: string;
@@ -71,18 +72,18 @@ const FreshPicksCarousel: React.FC<CarouselProps> = ({
 
   const { data: productWithCategory = [], isPending: categoryPending } =
     useGetProductListWithCategory(
-      { queryOptions: { select: mapProductTableData } },
+      { queryOptions: { select: mapCatalogData } },
       productType,
     );
 
   const { data: productBestSelling = [], isPending: bestSellingPending } =
     useGetProductListWithBestSelling({
-      queryOptions: { select: mapProductTableData },
+      queryOptions: { select: mapCatalogData },
     });
 
   const { data: productWorstSelling = [], isPending: worstSellingPending } =
     useGetProductListWithWorstSelling({
-      queryOptions: { select: mapProductTableData },
+      queryOptions: { select: mapCatalogData },
     });
 
   // The pending flag has to travel with the data: `data` defaults to [], so
@@ -237,6 +238,9 @@ const FreshPicksCarousel: React.FC<CarouselProps> = ({
     );
   }
 
+  // The card at the front of the ring, which the link below names.
+  const frontProduct =
+    products[((Math.round(rotation) % total) + total) % total];
   return (
     <div className={wrapper()} style={sectionBackground}>
       {/* Subtle noise texture */}
@@ -292,7 +296,7 @@ const FreshPicksCarousel: React.FC<CarouselProps> = ({
                       // mobile slot needs 528px, so this one upgrades itself to
                       // the 768 file there; the smaller cards stay on 384.
                       sizes="(min-width: 1600px) 320px, (min-width: 640px) 256px, 176px"
-                      alt={product.name}
+                      alt={variantTitle(t, product)}
                       loading="lazy"
                       className="relative h-44 w-44 sm:h-64 sm:w-64 2xl:h-80 2xl:w-80 object-cover rounded-full shadow-lg"
                       style={{ opacity: style.opacity }}
@@ -318,10 +322,10 @@ const FreshPicksCarousel: React.FC<CarouselProps> = ({
               <ChevronLeft strokeWidth={3} />
             </Button>
             <Link
-              to={`/dashboard/productDetail/${products[((Math.round(rotation) % total) + total) % total]?.id}`}
+              to={productPath(frontProduct)}
               className="flex items-center gap-2 text-sm 2xl:text-lg font-bold text-white w-[220px] 2xl:w-[320px] justify-center text-center uppercase tracking-wider hover:underline underline-offset-4 transition-all truncate"
             >
-              {products[((Math.round(rotation) % total) + total) % total]?.name}
+              {variantTitle(t, frontProduct)}
               <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-60" />
             </Link>
             <Button

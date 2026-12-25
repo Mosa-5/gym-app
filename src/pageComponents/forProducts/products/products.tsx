@@ -1,6 +1,6 @@
 import React from "react";
 import { useGetFilteredProducts } from "@/reactQuery/query/products";
-import { mapProductTableData, type MappedProduct } from "@/supabase/products";
+import { mapCatalogData, type MappedProduct } from "@/supabase/products";
 import { useCartContext } from "@/context/cart/hooks/useCartContext";
 import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -12,6 +12,7 @@ import type { FilterState } from "@/pageComponents/forProducts/filter/filter";
 import noDataSVG from "@/assets/undraw_no-data_ig65.svg";
 import "@/pageComponents/loader/loader.css";
 import { useTranslation } from "react-i18next";
+import { variantTitle } from "@/lib/productVariants";
 import { crosshatchPattern } from "@/lib/crosshatchPattern";
 
 const gridContainer = {
@@ -47,11 +48,13 @@ const ProductGrid: React.FC<{
     description: string;
     image_url: string[];
   }) => {
-    addToCart({ ...product, quantity: 1 });
+    addToCart(product.id);
   };
 
   const onAddToCart = (product: MappedProduct) => {
-    notify.success(t("products.addedToCart", { name: product.name }));
+    notify.success(
+      t("products.addedToCart", { name: variantTitle(t, product) }),
+    );
     handleAddToCart(product);
   };
 
@@ -60,7 +63,7 @@ const ProductGrid: React.FC<{
       notify.error(t("products.loginForWishlist"));
       return;
     }
-    addToWishlist({ userId: user.id, productId: String(product.id) });
+    addToWishlist({ userId: user.id, variantId: product.id });
     notify.success(t("products.addedToWishlist"));
   };
 
@@ -76,7 +79,7 @@ const ProductGrid: React.FC<{
     },
   });
 
-  const currentProducts = mapProductTableData(data?.data ?? []);
+  const currentProducts = mapCatalogData(data?.data ?? []);
   const totalPages = Math.ceil((data?.totalCount ?? 0) / ITEMS_PER_PAGE);
 
   // Scroll to top of grid when page changes (only on user interaction)

@@ -7,18 +7,23 @@ export const getWishlistedProducts = async (
     throw new Error("User ID is required to fetch wishlisted products.");
   }
 
+  // Through `catalog` rather than the tables, so the price shown is the final
+  // one, discount included. The hint names the foreign key because
+  // wishlist.variant_id reaches both product_variants and the view built on it.
   const { data, error } = await supabase
     .from("wishlist")
     .select(
       `
       id,
       user_id,
-      product:product_id (
-        id,
+      product:catalog!wishlist_variant_id_fkey (
+        variant_id,
+        slug,
         name,
+        color,
         description,
         created_at,
-        price,
+        final_price,
         category,
         image_url
       )
@@ -30,7 +35,6 @@ export const getWishlistedProducts = async (
     throw new Error(error.message);
   }
 
-  // Transform the response if needed (optional)
   return (data as WishlistItem[]) || [];
 };
 
@@ -38,11 +42,13 @@ export type WishlistItem = {
   id: number;
   user_id: string | null;
   product: {
-    id: number;
+    variant_id: number;
+    slug: string | null;
     name: string | null;
+    color: string | null;
     description: string | null;
-    created_at: string;
-    price: number | null;
+    created_at: string | null;
+    final_price: number | null;
     category: string | null;
     image_url: string[] | null;
   };
@@ -53,11 +59,14 @@ export const mapWishlistItemData = (datalist: WishlistItem[]) => {
     id: data.id,
     user_id: data.user_id || "",
     product: {
-      id: data.product.id,
+      /** The variant id: the wishlist saves the exact colour. */
+      id: data.product.variant_id,
+      slug: data.product.slug || "",
       name: data.product.name || "",
+      color: data.product.color || "",
       description: data.product.description || "",
       created_at: data.product.created_at || "",
-      price: data.product.price || 0,
+      price: data.product.final_price ?? 0,
       category: data.product.category || "",
       image_url: data.product.image_url || [""],
     },
@@ -66,20 +75,20 @@ export const mapWishlistItemData = (datalist: WishlistItem[]) => {
 
 export const addToWishlist = async ({
   userId,
-  productId,
+  variantId,
 }: {
   userId: string | undefined;
-  productId: string | undefined;
+  variantId: number | undefined;
 }): Promise<void> => {
-  if (!userId || !productId) {
+  if (!userId || !variantId) {
     throw new Error(
-      "User ID and Product ID are required to add to the wishlist.",
+      "User ID and variant ID are required to add to the wishlist.",
     );
   }
 
   const { error } = await supabase
     .from("wishlist")
-    .insert([{ user_id: userId, product_id: Number(productId) }]);
+    .insert([{ user_id: userId, variant_id: variantId }]);
 
   if (error) {
     throw new Error(error.message);
@@ -88,14 +97,14 @@ export const addToWishlist = async ({
 
 export const deleteFromWishlist = async ({
   userId,
-  productId,
+  variantId,
 }: {
   userId: string | undefined;
-  productId: number | undefined;
+  variantId: number | undefined;
 }): Promise<void> => {
-  if (!userId || !productId) {
+  if (!userId || !variantId) {
     throw new Error(
-      "User ID and Product ID are required to delete from the wishlist.",
+      "User ID and variant ID are required to delete from the wishlist.",
     );
   }
 
@@ -103,7 +112,7 @@ export const deleteFromWishlist = async ({
     .from("wishlist")
     .delete()
     .eq("user_id", userId)
-    .eq("product_id", Number(productId));
+    .eq("variant_id", variantId);
 
   if (error) {
     throw new Error(error.message);

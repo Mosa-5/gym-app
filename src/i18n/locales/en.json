@@ -99,6 +99,7 @@
     "productCategory": "Product Categories",
     "searchProducts": "Search products...",
     "sortBy": "Sort by",
+    "bestSelling": "Best selling",
     "priceLowHigh": "Price: Low to High",
     "priceHighLow": "Price: High to Low",
     "nameAZ": "Name: A to Z",
@@ -320,6 +321,7 @@
     "lilac": "Lilac"
   },
   "product": {
-    "color": "Color:"
+    "color": "Color:",
+    "discount": "{{percent}}% off"
   }
 }

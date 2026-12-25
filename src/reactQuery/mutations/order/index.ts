@@ -7,27 +7,17 @@ export const usePlaceOrder = () => {
   const queryClient = useQueryClient();
 
   return useMutation<
-    void, // Updated to reflect the `void` return type of `mutationFn`
+    number,
     Error,
     {
+      /** Only for refreshing that user's order list afterwards. */
       userId: string | undefined;
-      items: {
-        productId: number;
-        name: string;
-        price: number | string;
-        quantity: number;
-        category: string;
-        created_at: string;
-        description: string;
-        image_url: string[];
-      }[];
-      totalPrice: number;
+      items: { variantId: number; quantity: number }[];
     }
   >({
     mutationKey: ["placeOrder"],
-    mutationFn: placeOrder,
+    mutationFn: ({ items }) => placeOrder({ items }),
 
-    // Updated to use the void-returning function
     onSuccess: (_, { userId }) => {
       clearCart();
       queryClient.invalidateQueries({

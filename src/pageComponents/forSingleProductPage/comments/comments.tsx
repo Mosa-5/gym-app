@@ -5,7 +5,6 @@ import {
   useGetProductReviews,
 } from "@/reactQuery/query/reviews";
 import { useState } from "react";
-import { useParams } from "react-router-dom";
 import emptyReviewsSVG from "@/assets/undraw_add-notes_9xls.svg";
 import {
   Dialog,
@@ -31,11 +30,19 @@ const StarIcon = ({ filled }: { filled: boolean }) => (
   />
 );
 
-const ReviewList: React.FC = () => {
+interface ReviewListProps {
+  /**
+   * The product, not the variant in the URL: reviews are shared by all
+   * colours. Undefined while the product is loading.
+   */
+  productId: number | undefined;
+}
+
+const ReviewList: React.FC<ReviewListProps> = ({ productId }) => {
   const { user } = useAuthContext();
   const { t } = useTranslation();
   const { mutate: writeReview, isError, error, isPending } = useWriteReview();
-  const { id } = useParams<{ id: string }>();
+  const id = productId?.toString();
   const [open, setOpen] = useState(false);
   const [selectedReviewId, setSelectedReviewId] = useState<number | null>(null);
 
