@@ -1,41 +1,31 @@
-import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useGetProductVariants } from "@/reactQuery/query/products";
-import { swatchFor } from "@/lib/productVariants";
+import { colorLabel, swatchFor } from "@/lib/productVariants";
 
 interface ColorSwatchesProps {
-  product: {
-    /** The variant being viewed. */
-    id: number;
-    product_id: number;
-    color: string;
-  };
+  /** Every colour of the product, in swatch order. */
+  variants: { id: number; color: string }[];
+  selectedId: number;
+  onSelect: (variantId: number) => void;
 }
 
 /**
- * Colour options for the product being viewed. A swatch still links to that
- * colour's page (`/dashboard/productDetail/:variantId`); swapping colour in
- * place comes with the new product route.
+ * Colour options for the product being viewed. All colours arrive with the
+ * page, so choosing one swaps the page's content in place: no navigation, no
+ * request.
  *
  * Renders nothing for a product with a single colour, so it doesn't get a
  * pointless lone swatch.
  */
-const ColorSwatches: React.FC<ColorSwatchesProps> = ({ product }) => {
+const ColorSwatches: React.FC<ColorSwatchesProps> = ({
+  variants,
+  selectedId,
+  onSelect,
+}) => {
   const { t } = useTranslation();
 
-  const { data: variants = [], isPending } = useGetProductVariants(
-    {},
-    product.product_id,
-  );
+  if (variants.length < 2) return null;
 
-  // A product with one colour has no choice to offer. Checked only once loaded, so the
-  // row still holds its place while the colours are on their way.
-  if (!isPending && variants.length < 2) return null;
-
-  // Falls back to the raw colour word when a locale has no entry for it, so a
-  // colour added to the database shows up before its translation exists.
-  const label = (color: string | null) =>
-    color ? t(`colors.${color}`, color) : "";
+  const selected = variants.find((v) => v.id === selectedId);
 
   return (
     <div className="mt-6 2xl:mt-8">
@@ -44,36 +34,28 @@ const ColorSwatches: React.FC<ColorSwatchesProps> = ({ product }) => {
         {/* align-baseline overrides the global reset in index.css, which sets
             vertical-align: middle on span and lifts it off the baseline of the
             label beside it. */}
-        {product.color && (
+        {selected && (
           <span className="ml-2 align-baseline normal-case tracking-normal text-neutral-900 dark:text-white">
-            {label(product.color)}
+            {colorLabel(t, selected.color)}
           </span>
         )}
       </p>
 
       <ul className="flex flex-wrap items-center gap-3 2xl:gap-4 mt-3">
-        {/* Placeholders while the group loads. They are the same size as real
-            swatches, so the row keeps its height and the buttons below it
-            don't jump once the colours arrive. */}
-        {isPending &&
-          [0, 1, 2].map((i) => (
-            <li key={`placeholder-${i}`} aria-hidden="true">
-              <span className="block w-10 h-10 2xl:w-12 2xl:h-12 rounded-full bg-neutral-200 dark:bg-neutral-800" />
-            </li>
-          ))}
-
         {variants.map((variant) => {
-          const isCurrent = variant.id === product.id;
-          const fill = variant.color ? swatchFor(variant.color) : undefined;
+          const isCurrent = variant.id === selectedId;
+          const fill = swatchFor(variant.color);
+          const label = colorLabel(t, variant.color);
 
           return (
             <li key={variant.id}>
-              <Link
-                to={`/dashboard/productDetail/${variant.id}`}
-                aria-label={label(variant.color)}
-                aria-current={isCurrent ? "true" : undefined}
-                title={`${label(variant.color)} — $${variant.price}`}
-                className={`flex items-center justify-center rounded-full transition-all duration-200 ${
+              <button
+                type="button"
+                onClick={() => onSelect(variant.id)}
+                aria-label={label}
+                aria-pressed={isCurrent}
+                title={label}
+                className={`flex items-center justify-center rounded-full transition-all duration-200 cursor-pointer ${
                   fill
                     ? "w-10 h-10 2xl:w-12 2xl:h-12 border border-neutral-300 dark:border-neutral-600"
                     : "px-4 h-10 2xl:h-12 text-sm font-semibold border border-neutral-300 dark:border-neutral-600 text-neutral-900 dark:text-white"
@@ -85,8 +67,8 @@ const ColorSwatches: React.FC<ColorSwatchesProps> = ({ product }) => {
                 style={fill ? { backgroundColor: fill } : undefined}
               >
                 {/* A colour with no swatch entry shows its name instead. */}
-                {!fill && label(variant.color)}
-              </Link>
+                {!fill && label}
+              </button>
             </li>
           );
         })}

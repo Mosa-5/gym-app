@@ -320,6 +320,7 @@
     "lilac": "Lilac"
   },
   "product": {
-    "color": "Color:"
+    "color": "Color:",
+    "discount": "{{percent}}% off"
   }
 }

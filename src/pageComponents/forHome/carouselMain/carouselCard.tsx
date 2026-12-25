@@ -7,6 +7,7 @@ import { carouselItem, card, cardContent, image } from "./carousel.styles";
 import { crosshatchPattern } from "@/lib/crosshatchPattern";
 import { useTranslation } from "react-i18next";
 import { productSrcSet } from "@/lib/productImage";
+import { productPath } from "@/lib/productVariants";
 
 interface CarouselCardProps {
   product: MappedProduct;
@@ -26,7 +27,7 @@ const CarouselCard: React.FC<CarouselCardProps> = ({
 
   return (
     <CarouselItem className={carouselItem()}>
-      <Link to={`/dashboard/productDetail/${product.id}`}>
+      <Link to={productPath(product)}>
         <div className="p-0.5 sm:p-1">
           <Card className={card()}>
             {/* Alternating bg + pattern */}

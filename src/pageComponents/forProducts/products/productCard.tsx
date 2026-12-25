@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { MappedProduct } from "@/supabase/products";
 import { crosshatchPattern } from "@/lib/crosshatchPattern";
 import { productSrcSet } from "@/lib/productImage";
+import { productPath } from "@/lib/productVariants";
 
 const gridItem = {
   hidden: { opacity: 0, y: 20 },
@@ -28,7 +29,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   const { t } = useTranslation();
 
   return (
-    <Link to={`/dashboard/productDetail/${product.id}`}>
+    <Link to={productPath(product)}>
       <motion.div
         variants={gridItem}
         className="group relative rounded-2xl overflow-hidden cursor-pointer hover:brightness-110 transition-all duration-300"

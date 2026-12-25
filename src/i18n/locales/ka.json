@@ -320,6 +320,7 @@
     "lilac": "იასამნისფერი"
   },
   "product": {
-    "color": "ფერი:"
+    "color": "ფერი:",
+    "discount": "{{percent}}% ფასდაკლება"
   }
 }

@@ -3,13 +3,12 @@ import {
   getProductListBestSelling,
   getProductListWithCategory,
   getProductListWorstSelling,
-  getProductVariants,
+  getProductBySlug,
   getRelatedProducts,
   getSingleProduct,
   CatalogRow,
   PaginatedProducts,
   ProductFilters,
-  ProductVariantRow,
 } from "@/supabase/products";
 import {
   useQuery,
@@ -109,21 +108,18 @@ export const useGetRelatedProducts = <T = CatalogRow[]>(
   });
 };
 
-export const useGetProductVariants = <T = ProductVariantRow[]>(
+export const useGetProductBySlug = <T = CatalogRow[]>(
   {
     queryOptions,
   }: {
-    queryOptions?: Omit<
-      UseQueryOptions<ProductVariantRow[], Error, T>,
-      "queryKey"
-    >;
+    queryOptions?: Omit<UseQueryOptions<CatalogRow[], Error, T>, "queryKey">;
   } = {},
-  productId: number | undefined,
+  slug: string | undefined,
 ): UseQueryResult<T, Error> => {
-  return useQuery<ProductVariantRow[], Error, T>({
-    queryKey: ["productVariants", productId],
-    queryFn: () => getProductVariants(productId as number),
-    enabled: productId !== undefined,
+  return useQuery<CatalogRow[], Error, T>({
+    queryKey: ["productBySlug", slug],
+    queryFn: () => getProductBySlug(slug as string),
+    enabled: !!slug,
     staleTime: 60 * 1000,
     ...queryOptions,
   });

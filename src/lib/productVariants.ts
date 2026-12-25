@@ -1,8 +1,10 @@
+import type { TFunction } from "i18next";
+
 /**
- * Colour options are separate rows in `product`, tied together by
- * `variant_group` and labelled by `color` (both added 2026-09-30). The
- * frontend only supplies presentation: the swatch fill here, and the
- * translated colour names under `colors.*` in the locale files.
+ * Colour options are rows in `product_variants`, each tied to its product and
+ * labelled by `color`. The frontend only supplies presentation: the swatch fill
+ * here, the translated colour names under `colors.*` in the locale files, and
+ * the product URL.
  */
 
 /**
@@ -26,3 +28,18 @@ const SWATCHES: Record<string, string> = {
 /** The swatch fill for a colour word, or undefined if it has no entry. */
 export const swatchFor = (color: string): string | undefined =>
   SWATCHES[color.toLowerCase()];
+
+/**
+ * Translated colour name. Falls back to the raw word when a locale has no
+ * entry, so a colour added to the database shows up before its translation.
+ */
+export const colorLabel = (t: TFunction, color: string): string =>
+  t(`colors.${color}`, color);
+
+/**
+ * The product page URL for one colour. The path names the product, `variant`
+ * the colour, so every colour of a product shares one page (and one canonical
+ * URL, which drops the query string).
+ */
+export const productPath = (variant: { slug: string; id: number }) =>
+  `/dashboard/products/${variant.slug}?variant=${variant.id}`;

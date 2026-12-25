@@ -31,6 +31,9 @@ const LogIn = lazy(() => import("./pageComponents/logIn/logIn"));
 const Register = lazy(() => import("./pageComponents/register/register"));
 const Products = lazy(() => import("./pages/productsPage"));
 const ProductDetail = lazy(() => import("./pages/singleProductPage"));
+const LegacyProductRedirect = lazy(
+  () => import("./pages/legacyProductRedirect"),
+);
 const CartPage = lazy(() => import("./pages/cartPage"));
 const Profile = lazy(() => import("./pages/profilePage"));
 const OrderDetail = lazy(
@@ -108,10 +111,19 @@ const App: React.FC = () => {
             }
           />
           <Route
-            path="productDetail/:id"
+            path="products/:slug"
             element={
               <Suspense fallback={<Loader />}>
                 <ProductDetail />
+              </Suspense>
+            }
+          />
+          {/* Pre-variants product URLs: :id is a variant id. */}
+          <Route
+            path="productDetail/:id"
+            element={
+              <Suspense fallback={<Loader />}>
+                <LegacyProductRedirect />
               </Suspense>
             }
           />

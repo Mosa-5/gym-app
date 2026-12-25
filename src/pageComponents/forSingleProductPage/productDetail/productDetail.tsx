@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { Star } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { useTranslation } from "react-i18next";
@@ -8,13 +8,26 @@ import { useAddToWishlist } from "@/reactQuery/mutations/wishlist";
 import { useGetProductReviews } from "@/reactQuery/query/reviews";
 import ColorSwatches from "./colorSwatches";
 import { productSrcSet } from "@/lib/productImage";
+import { colorLabel } from "@/lib/productVariants";
 import type { MappedProduct } from "@/supabase/products";
 
+/** Shared by the main image and the preloads, so both pick the same file. */
+const MAIN_IMAGE_SIZES =
+  "(min-width: 1600px) 512px, (min-width: 768px) 384px, 320px";
+
 interface ProductDetailProps {
+  /** The selected colour. Shared fields (name, description, reviews) are the product's. */
   product: MappedProduct;
+  /** Every colour of the product, in swatch order. */
+  variants: MappedProduct[];
+  onSelectVariant: (variantId: number) => void;
 }
 
-const ProductDetail: React.FC<ProductDetailProps> = ({ product }) => {
+const ProductDetail: React.FC<ProductDetailProps> = ({
+  product,
+  variants,
+  onSelectVariant,
+}) => {
   const { t } = useTranslation();
   const { user } = useAuthContext();
   const { addToCart } = useCartContext();
@@ -34,17 +47,35 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product }) => {
       : 0;
 
   const images = (product.image_url || []).slice(0, 3);
-  const [mainImage, setMainImage] = useState<string>(product.image_url?.[0]);
 
-  useEffect(() => {
-    if (product.image_url?.[0]) {
-      setMainImage(product.image_url[0]);
+  // A thumbnail pick only counts for the colour it was made on. Derived rather
+  // than reset in an effect, which would paint the previous colour's image for
+  // one frame after every colour change.
+  const [picked, setPicked] = useState<{ variantId: number; url: string }>();
+  const mainImage =
+    picked?.variantId === product.id ? picked.url : product.image_url[0];
+
+  // Once the selected colour's image is in, fetch the other colours' main
+  // images in the background, so a swatch click shows a cached file. Same
+  // srcset and sizes as the <img>, so the browser picks the file it will show.
+  const preloaded = useRef(new Set<string>());
+  const preloadOtherColours = () => {
+    for (const variant of variants) {
+      const url = variant.image_url[0];
+      if (!url || preloaded.current.has(url)) continue;
+      preloaded.current.add(url);
+      const img = new Image();
+      img.sizes = MAIN_IMAGE_SIZES;
+      img.srcset = productSrcSet(url);
+      img.src = url;
     }
-  }, [product]);
+  };
+
+  const title = `${product.name} - ${colorLabel(t, product.color)}`;
 
   const handleAddToCart = () => {
     addToCart({ ...product, quantity: 1 });
-    notify.success(t("common.addedToCart", { name: product.name }));
+    notify.success(t("common.addedToCart", { name: title }));
   };
 
   const handleAddToWishlist = () => {
@@ -70,10 +101,11 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product }) => {
               arrives rather than taking it from the loaded image. */}
           <div className="w-full aspect-square rounded-full bg-neutral-100 dark:bg-neutral-800 flex justify-center items-center overflow-hidden">
             <img
-              src={mainImage || product.image_url?.[0]}
+              src={mainImage}
               srcSet={mainImage ? productSrcSet(mainImage) : undefined}
-              sizes="(min-width: 1600px) 512px, (min-width: 768px) 384px, 320px"
-              alt={product.name}
+              sizes={MAIN_IMAGE_SIZES}
+              alt={title}
+              onLoad={preloadOtherColours}
               // Every product image in Storage is square (768x768); these only
               // supply the 1:1 ratio, the CSS above sets the rendered size.
               width={768}
@@ -86,7 +118,7 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product }) => {
               <button
                 key={index}
                 type="button"
-                onClick={() => setMainImage(img)}
+                onClick={() => setPicked({ variantId: product.id, url: img })}
                 className="rounded-lg"
               >
                 <img
@@ -109,13 +141,35 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product }) => {
             {product.category}
           </span>
           <h1 className="text-3xl sm:text-4xl 2xl:text-6xl font-black uppercase tracking-tight text-neutral-900 dark:text-white leading-tight">
-            {product.name}
+            {title}
           </h1>
 
-          <div className="flex items-center gap-4 2xl:gap-6 mt-3 2xl:mt-5">
-            <span className="text-2xl 2xl:text-4xl font-black text-neutral-900 dark:text-white">
-              ${product.price}
-            </span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 2xl:gap-x-6 mt-3 2xl:mt-5">
+            {/* During a discount: the final price in the brand colour, the full
+                price grey and struck through, and the percentage. */}
+            <div className="flex items-baseline gap-3">
+              <span
+                className={`text-2xl 2xl:text-4xl font-black ${
+                  product.discount_active
+                    ? "text-brand"
+                    : "text-neutral-900 dark:text-white"
+                }`}
+              >
+                ${product.price.toFixed(2)}
+              </span>
+              {product.discount_active && (
+                <>
+                  <span className="text-lg 2xl:text-2xl font-semibold text-neutral-400 line-through">
+                    ${product.full_price.toFixed(2)}
+                  </span>
+                  <span className="self-center rounded-full bg-brand px-2.5 py-0.5 text-xs 2xl:text-sm font-bold uppercase tracking-wide text-white">
+                    {t("product.discount", {
+                      percent: Number(product.discount_percent),
+                    })}
+                  </span>
+                </>
+              )}
+            </div>
             <div className="flex items-center gap-0.5">
               {[1, 2, 3, 4, 5].map((star) => (
                 <Star
@@ -142,7 +196,11 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product }) => {
             {product.description}
           </p>
 
-          <ColorSwatches product={product} />
+          <ColorSwatches
+            variants={variants}
+            selectedId={product.id}
+            onSelect={onSelectVariant}
+          />
 
           {/* Side by side from lg: up. Below that they stack: on phones there
               isn't the width, and between md and lg the text column is already

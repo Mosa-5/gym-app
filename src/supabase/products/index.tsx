@@ -136,28 +136,23 @@ export const getSingleProduct = async (variantId: string) => {
   return data;
 };
 
-/** The colour options of one product, in swatch order. */
-export const getProductVariants = async (productId: number) => {
+/**
+ * Every colour of one product, in swatch order: all a product page needs, in
+ * one request, so changing colour never has to wait for the network.
+ */
+export const getProductBySlug = async (slug: string) => {
   const { data, error } = await supabase
     .from("catalog")
-    .select("variant_id, color, final_price")
-    .eq("product_id", productId)
+    .select("*")
+    .eq("slug", slug)
     .order("position");
 
   if (error) {
     throw new Error(error.message);
   }
 
-  return data.map((row) => ({
-    id: row.variant_id as number,
-    color: row.color as string,
-    price: row.final_price as number,
-  }));
+  return data;
 };
-
-export type ProductVariantRow = Awaited<
-  ReturnType<typeof getProductVariants>
->[number];
 
 export const getProductListWithCategory = async (
   productType: string | undefined,

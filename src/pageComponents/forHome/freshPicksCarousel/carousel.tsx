@@ -14,6 +14,7 @@ import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import SectionHeading from "@/pageComponents/forHome/sectionHeading/sectionHeading";
 import { crosshatchPattern } from "@/lib/crosshatchPattern";
 import { productSrcSet } from "@/lib/productImage";
+import { productPath } from "@/lib/productVariants";
 
 interface CarouselProps {
   productType?: string;
@@ -237,6 +238,9 @@ const FreshPicksCarousel: React.FC<CarouselProps> = ({
     );
   }
 
+  // The card at the front of the ring, which the link below names.
+  const frontProduct =
+    products[((Math.round(rotation) % total) + total) % total];
   return (
     <div className={wrapper()} style={sectionBackground}>
       {/* Subtle noise texture */}
@@ -318,10 +322,10 @@ const FreshPicksCarousel: React.FC<CarouselProps> = ({
               <ChevronLeft strokeWidth={3} />
             </Button>
             <Link
-              to={`/dashboard/productDetail/${products[((Math.round(rotation) % total) + total) % total]?.id}`}
+              to={productPath(frontProduct)}
               className="flex items-center gap-2 text-sm 2xl:text-lg font-bold text-white w-[220px] 2xl:w-[320px] justify-center text-center uppercase tracking-wider hover:underline underline-offset-4 transition-all truncate"
             >
-              {products[((Math.round(rotation) % total) + total) % total]?.name}
+              {frontProduct.name}
               <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-60" />
             </Link>
             <Button
