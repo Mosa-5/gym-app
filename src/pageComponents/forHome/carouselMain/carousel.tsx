@@ -12,7 +12,7 @@ import {
   useGetRelatedProducts,
   useGetProductListWithWorstSelling,
 } from "@/reactQuery/query/products";
-import { mapProductTableData, type MappedProduct } from "@/supabase/products";
+import { mapCatalogData, type MappedProduct } from "@/supabase/products";
 import { motion } from "framer-motion";
 import { notify } from "@/lib/notify";
 import { useCartContext } from "@/context/cart/hooks/useCartContext";
@@ -23,15 +23,16 @@ import CarouselCard from "./carouselCard";
 import { useTranslation } from "react-i18next";
 
 interface CarouselProps {
-  productType?: string;
   headerText: string;
   carouselType: "bestSelling" | "category" | "worstSelling";
-  /** Required by `carouselType="category"`, which excludes it from the row. */
+  /**
+   * Required by `carouselType="category"`: the product (not variant) being
+   * viewed, whose colours are left out of the row.
+   */
   currentProductId?: number;
 }
 
 const CarouselForPages: React.FC<CarouselProps> = ({
-  productType,
   headerText,
   carouselType,
   currentProductId,
@@ -57,17 +58,16 @@ const CarouselForPages: React.FC<CarouselProps> = ({
   }, [api]);
 
   const { data: relatedProducts = [] } = useGetRelatedProducts(
-    { queryOptions: { select: mapProductTableData } },
-    productType,
+    { queryOptions: { select: mapCatalogData } },
     currentProductId,
   );
 
   const { data: productBestSelling = [] } = useGetProductListWithBestSelling({
-    queryOptions: { select: mapProductTableData },
+    queryOptions: { select: mapCatalogData },
   });
 
   const { data: productWorstSelling = [] } = useGetProductListWithWorstSelling({
-    queryOptions: { select: mapProductTableData },
+    queryOptions: { select: mapCatalogData },
   });
 
   const { addToCart } = useCartContext();
@@ -90,14 +90,14 @@ const CarouselForPages: React.FC<CarouselProps> = ({
     notify.success(t("common.addedToCart", { name: product.name }));
   };
 
-  const handleFavourite = (e: React.MouseEvent, productId: number) => {
+  const handleFavourite = (e: React.MouseEvent, variantId: number) => {
     e.preventDefault();
     e.stopPropagation();
     if (!user) {
       notify.error(t("products.loginForWishlist"));
       return;
     }
-    addToWishlist({ userId: user.id, productId: String(productId) });
+    addToWishlist({ userId: user.id, variantId });
     notify.success(t("products.addedToWishlist"));
   };
 

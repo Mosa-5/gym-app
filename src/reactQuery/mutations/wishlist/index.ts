@@ -7,7 +7,7 @@ export const useAddToWishlist = () => {
   return useMutation<
     void, // Updated to reflect the `void` return type of `mutationFn`
     Error,
-    { userId: string | undefined; productId: string | undefined }
+    { userId: string | undefined; variantId: number | undefined }
   >({
     mutationKey: ["addToWishlist"],
     mutationFn: addToWishlist,
@@ -31,7 +31,7 @@ export const useDeleteWishlistItem = () => {
     Error,
     {
       userId: string;
-      productId: number;
+      variantId: number;
     }
   >({
     mutationKey: ["deleteWishlistItem"],

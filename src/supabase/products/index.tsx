@@ -1,4 +1,16 @@
 import { supabase } from "../supabase";
+import { Tables } from "../supabase.types";
+
+/**
+ * One row per colour variant, with the shared product fields, the final price
+ * and the shared sales and rating already worked out by the `catalog` view.
+ *
+ * Every column is typed nullable because Postgres can't carry NOT NULL through
+ * a view. The underlying columns are NOT NULL except `description`,
+ * `image_url`, `discount_percent` and `avg_rating`, so the mappers below
+ * cast the rest.
+ */
+export type CatalogRow = Tables<"catalog">;
 
 export interface ProductFilters {
   search?: string;
@@ -10,9 +22,17 @@ export interface ProductFilters {
 }
 
 export type PaginatedProducts = {
-  data: Product[];
+  data: CatalogRow[];
   totalCount: number;
 };
+
+/**
+ * Wraps a value for a PostgREST `or=(...)` filter. Commas, dots and brackets in
+ * the search text would otherwise be read as filter syntax; inside double
+ * quotes only `"` and `\` need escaping.
+ */
+const quoteFilterValue = (value: string) =>
+  `"${value.replace(/["\\]/g, "\\$&")}"`;
 
 export const getFilteredProducts = async (
   filters: ProductFilters,
@@ -22,40 +42,47 @@ export const getFilteredProducts = async (
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
-  let query = supabase
-    .from("product")
-    .select("*, reviews(rating)", { count: "exact" });
+  let query = supabase.from("catalog").select("*", { count: "exact" });
 
   if (filters.search) {
-    query = query.ilike("name", `%${filters.search}%`);
+    // The colour is no longer part of the name ("Lever Belt" + "black"), so
+    // it is searched separately. Colour words are English, as stored.
+    const term = quoteFilterValue(`%${filters.search}%`);
+    query = query.or(`name.ilike.${term},color.ilike.${term}`);
   }
 
   if (filters.priceRange) {
     query = query
-      .gte("price", filters.priceRange[0])
-      .lte("price", filters.priceRange[1]);
+      .gte("final_price", filters.priceRange[0])
+      .lte("final_price", filters.priceRange[1]);
   }
 
   if (filters.categories && filters.categories.length > 0) {
     query = query.in("category", filters.categories);
   }
 
-  if (filters.sortBy) {
-    switch (filters.sortBy) {
-      case "price-asc":
-        query = query.order("price", { ascending: true });
-        break;
-      case "price-desc":
-        query = query.order("price", { ascending: false });
-        break;
-      case "name-asc":
-        query = query.order("name", { ascending: true });
-        break;
-      case "name-desc":
-        query = query.order("name", { ascending: false });
-        break;
-    }
+  switch (filters.sortBy) {
+    case "price-asc":
+      query = query.order("final_price", { ascending: true });
+      break;
+    case "price-desc":
+      query = query.order("final_price", { ascending: false });
+      break;
+    case "name-asc":
+      query = query.order("name", { ascending: true });
+      break;
+    case "name-desc":
+      query = query.order("name", { ascending: false });
+      break;
+    default:
+      // No sort chosen means best selling, per colour.
+      query = query.order("variant_sales", { ascending: false });
   }
+
+  // Tiebreaker for every sort: without a unique last key, rows with equal
+  // values (two colours at the same price) can swap between page requests and
+  // be shown twice or skipped.
+  query = query.order("variant_id", { ascending: true });
 
   const { data, error, count } = await query.range(from, to);
 
@@ -63,94 +90,69 @@ export const getFilteredProducts = async (
     throw new Error(error.message);
   }
 
-  return { data: (data as Product[]) || [], totalCount: count ?? 0 };
+  return { data: data ?? [], totalCount: count ?? 0 };
 };
 
-export type Product = {
-  category: string | null;
-  created_at: string;
-  description: string | null;
-  id: number;
-  image_url: string[] | null;
-  name: string | null;
-  price: number | null;
-  sales_number: number | null;
-  /** Colour options of one item share a `variant_group`; null means no options. */
-  variant_group: string | null;
-  color: string | null;
-  reviews?: { rating: number | null }[];
-};
-
-export const mapProductTableData = (datalist: Product[]) => {
-  return datalist.map((data) => {
-    const reviews = data.reviews ?? [];
-    const avgRating =
-      reviews.length > 0
-        ? Math.round(
-            (reviews.reduce((sum, r) => sum + (r.rating ?? 0), 0) /
-              reviews.length) *
-              10,
-          ) / 10
-        : null;
-    return {
-      category: data.category || "",
-      created_at: data.created_at || "",
-      description: data.description || "",
-      image_url: data.image_url || [],
-      name: data.name || "",
-      price: data.price ?? 0,
-      id: data.id,
-      variant_group: data.variant_group,
-      color: data.color,
-      avgRating,
-    };
-  });
-};
-
-export type MappedProduct = ReturnType<typeof mapProductTableData>[number];
-
-export const getSingleProduct = async (id: string) => {
-  const { data, error } = await supabase
-    .from("product")
-    .select("*") // Specify the fields to retrieve
-    .eq("id", Number(id)) // Match the `id` column
-    .single(); // Expect a single record
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return data as Product;
-};
-
-export const mapSingleProductTableData = (data: Product) => ({
-  category: data.category || "",
-  created_at: data.created_at || "",
-  description: data.description || "",
-  image_url: data.image_url || [],
-  name: data.name || "",
-  price: data.price ?? 0,
-  id: data.id,
-  variant_group: data.variant_group,
-  color: data.color,
+export const mapSingleCatalogData = (row: CatalogRow) => ({
+  /** The variant id: what a card links to and what goes in the cart. */
+  id: row.variant_id as number,
+  product_id: row.product_id as number,
+  slug: row.slug as string,
+  name: row.name as string,
+  color: row.color as string,
+  category: row.category as string,
+  description: row.description ?? "",
+  image_url: row.image_url ?? [],
+  /** What the customer pays: the discounted price when a discount is active. */
+  price: row.final_price as number,
+  /** The undiscounted product price, shown struck through during a discount. */
+  full_price: row.price as number,
+  discount_active: row.discount_active ?? false,
+  discount_percent: row.discount_percent,
+  /** Shared by all colours of the product. */
+  product_sales: row.product_sales ?? 0,
+  avgRating: row.avg_rating,
+  review_count: row.review_count ?? 0,
+  created_at: row.created_at as string,
 });
 
-/**
- * The colour options of one item. Ordered by colour so the swatch row keeps a
- * stable order no matter how rows come back.
- */
-export const getProductVariants = async (variantGroup: string) => {
+export const mapCatalogData = (rows: CatalogRow[]) =>
+  rows.map(mapSingleCatalogData);
+
+export type MappedProduct = ReturnType<typeof mapSingleCatalogData>;
+
+/** A single colour variant, by its id (the id in today's product URLs). */
+export const getSingleProduct = async (variantId: string) => {
   const { data, error } = await supabase
-    .from("product")
-    .select("id, name, price, color")
-    .eq("variant_group", variantGroup)
-    .order("color");
+    .from("catalog")
+    .select("*")
+    .eq("variant_id", Number(variantId))
+    .single();
 
   if (error) {
     throw new Error(error.message);
   }
 
   return data;
+};
+
+/** The colour options of one product, in swatch order. */
+export const getProductVariants = async (productId: number) => {
+  const { data, error } = await supabase
+    .from("catalog")
+    .select("variant_id, color, final_price")
+    .eq("product_id", productId)
+    .order("position");
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data.map((row) => ({
+    id: row.variant_id as number,
+    color: row.color as string,
+    price: row.final_price as number,
+  }));
 };
 
 export type ProductVariantRow = Awaited<
@@ -161,89 +163,68 @@ export const getProductListWithCategory = async (
   productType: string | undefined,
 ) => {
   const { data, error } = await supabase
-    .from("product")
-    .select("*, reviews(rating)")
-    .ilike("category", productType || "");
+    .from("catalog")
+    .select("*")
+    .ilike("category", productType || "")
+    .order("variant_id");
 
   if (error) {
     throw new Error(error.message);
   }
 
-  return data as Product[];
-};
-
-/**
- * Paired categories for "You May Also Like". Each category has only one product
- * in it (in several colours), so its own category often can't fill the row —
- * these pairs top it up. Fixed rather than random so the carousel doesn't
- * reshuffle between renders.
- */
-const FALLBACK_CATEGORY: Record<string, string> = {
-  "lever-belts": "grip-tape",
-  "grip-tape": "lever-belts",
-  "knee-sleeves": "lifting-straps",
-  "lifting-straps": "knee-sleeves",
+  return data;
 };
 
 const RELATED_LIMIT = 6;
 
 /**
- * Up to six products to show alongside `excludeId`: everything else in its own
- * category first, then the paired category until the row is full.
- *
- * Both categories come back in one request and are ordered here, because the
- * "own category first" priority isn't something the query can express.
+ * Up to six colours of other products, best-selling first. Every category now
+ * holds one product, so "related" means the rest of the catalogue rather than
+ * the same category.
  */
-export const getRelatedProducts = async (
-  category: string,
-  excludeId: number,
-) => {
-  const fallback = FALLBACK_CATEGORY[category.toLowerCase()];
-
+export const getRelatedProducts = async (productId: number) => {
   const { data, error } = await supabase
-    .from("product")
-    .select("*, reviews(rating)")
-    .in("category", fallback ? [category, fallback] : [category])
-    .neq("id", excludeId)
-    // Within each category the better sellers fill the slots first.
-    .order("sales_number", { ascending: false, nullsFirst: false });
+    .from("catalog")
+    .select("*")
+    .neq("product_id", productId)
+    .order("variant_sales", { ascending: false })
+    .order("variant_id")
+    .limit(RELATED_LIMIT);
 
   if (error) {
     throw new Error(error.message);
   }
 
-  const rows = (data as Product[]) || [];
-
-  return [
-    ...rows.filter((p) => p.category === category),
-    ...rows.filter((p) => p.category !== category),
-  ].slice(0, RELATED_LIMIT);
+  return data;
 };
 
+/** Ranked per colour, so the row mixes products instead of showing one item's colours. */
 export const getProductListBestSelling = async () => {
   const { data, error } = await supabase
-    .from("product")
-    .select("*, reviews(rating)")
-    .order("sales_number", { ascending: false })
+    .from("catalog")
+    .select("*")
+    .order("variant_sales", { ascending: false })
+    .order("variant_id")
     .limit(5);
 
   if (error) {
     throw new Error(error.message);
   }
 
-  return data as Product[];
+  return data;
 };
 
 export const getProductListWorstSelling = async () => {
   const { data, error } = await supabase
-    .from("product")
-    .select("*, reviews(rating)")
-    .order("sales_number", { ascending: true })
+    .from("catalog")
+    .select("*")
+    .order("variant_sales", { ascending: true })
+    .order("variant_id")
     .limit(5);
 
   if (error) {
     throw new Error(error.message);
   }
 
-  return data as Product[];
+  return data;
 };

@@ -231,7 +231,7 @@ const PersonalReviews = () => {
                   </div>
 
                   <Link
-                    to={`/dashboard/productDetail/${comment.product_id}`}
+                    to={`/dashboard/productDetail/${comment.product.variant_id}`}
                     className="flex items-center gap-1.5 px-5 2xl:px-7 py-2.5 2xl:py-3 rounded-full text-xs 2xl:text-sm font-semibold bg-brand hover:bg-brand-hover text-white transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5 2xl:w-4 2xl:h-4" />

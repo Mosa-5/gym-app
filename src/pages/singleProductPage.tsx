@@ -5,7 +5,7 @@ import ReviewList from "@/pageComponents/forSingleProductPage/comments/comments"
 import ProductDetail from "@/pageComponents/forSingleProductPage/productDetail/productDetail";
 import { Loader } from "@/pageComponents/loader/loader";
 import { useGetSingleProduct } from "@/reactQuery/query/products";
-import { mapSingleProductTableData } from "@/supabase/products";
+import { mapSingleCatalogData } from "@/supabase/products";
 import { useDocumentMeta } from "@/convenienceTools/useDocumentMeta";
 
 const SingleProductPage: React.FC = () => {
@@ -15,7 +15,7 @@ const SingleProductPage: React.FC = () => {
   const { data: product, isLoading } = useGetSingleProduct(
     {
       queryOptions: {
-        select: mapSingleProductTableData,
+        select: mapSingleCatalogData,
         enabled: !!id,
       },
     },
@@ -40,12 +40,11 @@ const SingleProductPage: React.FC = () => {
     <>
       {product && <ProductDetail product={product} />}
       <CarouselForPages
-        productType={product?.category}
-        currentProductId={product?.id}
+        currentProductId={product?.product_id}
         headerText={t("common.youMayAlsoLike")}
         carouselType="category"
       />
-      <ReviewList />
+      <ReviewList productId={product?.product_id} />
     </>
   );
 };

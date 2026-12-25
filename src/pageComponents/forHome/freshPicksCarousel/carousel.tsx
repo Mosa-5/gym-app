@@ -6,7 +6,7 @@ import {
   useGetProductListWithCategory,
   useGetProductListWithWorstSelling,
 } from "@/reactQuery/query/products";
-import { mapProductTableData } from "@/supabase/products";
+import { mapCatalogData } from "@/supabase/products";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
@@ -71,18 +71,18 @@ const FreshPicksCarousel: React.FC<CarouselProps> = ({
 
   const { data: productWithCategory = [], isPending: categoryPending } =
     useGetProductListWithCategory(
-      { queryOptions: { select: mapProductTableData } },
+      { queryOptions: { select: mapCatalogData } },
       productType,
     );
 
   const { data: productBestSelling = [], isPending: bestSellingPending } =
     useGetProductListWithBestSelling({
-      queryOptions: { select: mapProductTableData },
+      queryOptions: { select: mapCatalogData },
     });
 
   const { data: productWorstSelling = [], isPending: worstSellingPending } =
     useGetProductListWithWorstSelling({
-      queryOptions: { select: mapProductTableData },
+      queryOptions: { select: mapCatalogData },
     });
 
   // The pending flag has to travel with the data: `data` defaults to [], so

@@ -5,31 +5,30 @@ import { swatchFor } from "@/lib/productVariants";
 
 interface ColorSwatchesProps {
   product: {
+    /** The variant being viewed. */
     id: number;
-    color: string | null;
-    variant_group: string | null;
+    product_id: number;
+    color: string;
   };
 }
 
 /**
- * Colour options for the product being viewed. Each colour is its own row in
- * `product`, tied to the others by `variant_group`, so a swatch is a link to
- * that product's page rather than in-page state.
+ * Colour options for the product being viewed. A swatch still links to that
+ * colour's page (`/dashboard/productDetail/:variantId`); swapping colour in
+ * place comes with the new product route.
  *
- * Renders nothing for a product that is the only one in its group, so a
- * single-colour item doesn't get a pointless lone swatch.
+ * Renders nothing for a product with a single colour, so it doesn't get a
+ * pointless lone swatch.
  */
 const ColorSwatches: React.FC<ColorSwatchesProps> = ({ product }) => {
   const { t } = useTranslation();
 
   const { data: variants = [], isPending } = useGetProductVariants(
     {},
-    product.variant_group,
+    product.product_id,
   );
 
-  // A product with no group never has swatches, so nothing is reserved for it.
-  if (!product.variant_group) return null;
-  // A group of one has no choice to offer. Checked only once loaded, so the
+  // A product with one colour has no choice to offer. Checked only once loaded, so the
   // row still holds its place while the colours are on their way.
   if (!isPending && variants.length < 2) return null;
 

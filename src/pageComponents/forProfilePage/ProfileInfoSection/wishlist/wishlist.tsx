@@ -22,11 +22,11 @@ const Wishlist = () => {
 
   const deleteWishlist = (
     userId: string,
-    productId: number,
+    variantId: number,
     e: React.MouseEvent<HTMLButtonElement>,
   ) => {
     e.preventDefault();
-    deleteWishlistItem({ userId: userId, productId: productId });
+    deleteWishlistItem({ userId: userId, variantId: variantId });
     notify.message(t("wishlist.removed"));
   };
 

@@ -71,7 +71,10 @@ export const getUserReviews = async (
     .select(
       `
       *,
-      product!reviews_product_id_fkey ( image_url, name )
+      product:products!reviews_product_id_fkey (
+        name,
+        product_variants ( id, image_url, position )
+      )
     `,
     )
     .order("created_at", { ascending: false })
@@ -149,19 +152,28 @@ export const getLikedByUser = async (
 };
 
 export const mapUserReviewsData = (datalist: Reviews[]) => {
-  return datalist.map((data) => ({
-    comment: data.comment || "",
-    created_at: data.created_at || "",
-    like_count: data.like_count ?? 0,
-    product_id: data.product_id ?? 0,
-    user_id: data.user_id || "",
-    rating: data.rating ?? "0",
-    product: {
-      image_url: data.product.image_url || [""],
-      name: data.product.name || "",
-    },
-    id: data.id,
-  }));
+  return datalist.map((data) => {
+    // A review belongs to the product, not a colour. Its picture and link use
+    // the colour a product page opens on (position 0).
+    const firstVariant = [...data.product.product_variants].sort(
+      (a, b) => a.position - b.position,
+    )[0];
+
+    return {
+      comment: data.comment || "",
+      created_at: data.created_at || "",
+      like_count: data.like_count ?? 0,
+      product_id: data.product_id ?? 0,
+      user_id: data.user_id || "",
+      rating: data.rating ?? "0",
+      product: {
+        image_url: firstVariant?.image_url || [""],
+        name: data.product.name || "",
+        variant_id: firstVariant?.id,
+      },
+      id: data.id,
+    };
+  });
 };
 
 export type Reviews = {
@@ -173,8 +185,12 @@ export type Reviews = {
   user_id: string | null;
   rating: string | null;
   product: {
-    image_url: string[] | null;
-    name: string | null;
+    name: string;
+    product_variants: {
+      id: number;
+      image_url: string[] | null;
+      position: number;
+    }[];
   };
 };
 

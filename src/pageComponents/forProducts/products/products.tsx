@@ -1,6 +1,6 @@
 import React from "react";
 import { useGetFilteredProducts } from "@/reactQuery/query/products";
-import { mapProductTableData, type MappedProduct } from "@/supabase/products";
+import { mapCatalogData, type MappedProduct } from "@/supabase/products";
 import { useCartContext } from "@/context/cart/hooks/useCartContext";
 import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -60,7 +60,7 @@ const ProductGrid: React.FC<{
       notify.error(t("products.loginForWishlist"));
       return;
     }
-    addToWishlist({ userId: user.id, productId: String(product.id) });
+    addToWishlist({ userId: user.id, variantId: product.id });
     notify.success(t("products.addedToWishlist"));
   };
 
@@ -76,7 +76,7 @@ const ProductGrid: React.FC<{
     },
   });
 
-  const currentProducts = mapProductTableData(data?.data ?? []);
+  const currentProducts = mapCatalogData(data?.data ?? []);
   const totalPages = Math.ceil((data?.totalCount ?? 0) / ITEMS_PER_PAGE);
 
   // Scroll to top of grid when page changes (only on user interaction)

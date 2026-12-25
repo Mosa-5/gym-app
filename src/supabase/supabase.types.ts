@@ -12,6 +12,7 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "12.2.3 (519615d)";
   };
+
   public: {
     Tables: {
       orders: {
@@ -23,6 +24,7 @@ export type Database = {
           updated_at: string | null;
           user_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: number;
@@ -56,42 +58,79 @@ export type Database = {
           },
         ];
       };
-      product: {
+      product_variants: {
         Row: {
-          category: string | null;
-          color: string | null;
+          color: string;
+          created_at: string;
+          discount_ends_at: string | null;
+          discount_percent: number | null;
+          id: number;
+          image_url: string[] | null;
+          position: number;
+          product_id: number;
+          sales_number: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          color: string;
+          created_at?: string;
+          discount_ends_at?: string | null;
+          discount_percent?: number | null;
+          id?: number;
+          image_url?: string[] | null;
+          position?: number;
+          product_id: number;
+          sales_number?: number;
+        };
+        Update: {
+          color?: string;
+          created_at?: string;
+          discount_ends_at?: string | null;
+          discount_percent?: number | null;
+          id?: number;
+          image_url?: string[] | null;
+          position?: number;
+          product_id?: number;
+          sales_number?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "product_variants_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      products: {
+        Row: {
+          category: string;
           created_at: string;
           description: string | null;
           id: number;
-          image_url: string[] | null;
-          name: string | null;
-          price: number | null;
-          sales_number: number | null;
-          variant_group: string | null;
+          name: string;
+          price: number;
+          slug: string;
         };
+        ComputedFields: never;
         Insert: {
-          category?: string | null;
-          color?: string | null;
+          category: string;
           created_at?: string;
           description?: string | null;
-          id?: number;
-          image_url?: string[] | null;
-          name?: string | null;
-          price?: number | null;
-          sales_number?: number | null;
-          variant_group?: string | null;
+          id?: never;
+          name: string;
+          price: number;
+          slug: string;
         };
         Update: {
-          category?: string | null;
-          color?: string | null;
+          category?: string;
           created_at?: string;
           description?: string | null;
-          id?: number;
-          image_url?: string[] | null;
-          name?: string | null;
-          price?: number | null;
-          sales_number?: number | null;
-          variant_group?: string | null;
+          id?: never;
+          name?: string;
+          price?: number;
+          slug?: string;
         };
         Relationships: [];
       };
@@ -107,6 +146,7 @@ export type Database = {
           updated_at: string | null;
           username: string | null;
         };
+        ComputedFields: never;
         Insert: {
           address?: string | null;
           avatar_url?: string | null;
@@ -136,6 +176,7 @@ export type Database = {
           review_id: number;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           review_id: number;
           user_id: string;
@@ -164,6 +205,7 @@ export type Database = {
           rating: number | null;
           user_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           comment?: string | null;
           created_at?: string;
@@ -187,7 +229,7 @@ export type Database = {
             foreignKeyName: "reviews_product_id_fkey";
             columns: ["product_id"];
             isOneToOne: false;
-            referencedRelation: "product";
+            referencedRelation: "products";
             referencedColumns: ["id"];
           },
           {
@@ -210,29 +252,23 @@ export type Database = {
         Row: {
           created_at: string;
           id: number;
-          product_id: number | null;
           user_id: string | null;
+          variant_id: number | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: number;
-          product_id?: number | null;
           user_id?: string | null;
+          variant_id?: number | null;
         };
         Update: {
           created_at?: string;
           id?: number;
-          product_id?: number | null;
           user_id?: string | null;
+          variant_id?: number | null;
         };
         Relationships: [
-          {
-            foreignKeyName: "wishlist_product_id_fkey";
-            columns: ["product_id"];
-            isOneToOne: false;
-            referencedRelation: "product";
-            referencedColumns: ["id"];
-          },
           {
             foreignKeyName: "wishlist_user_id_fkey";
             columns: ["user_id"];
@@ -247,16 +283,63 @@ export type Database = {
             referencedRelation: "public_profiles";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "wishlist_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "wishlist_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["id"];
+          },
         ];
       };
     };
     Views: {
+      catalog: {
+        Row: {
+          avg_rating: number | null;
+          category: string | null;
+          color: string | null;
+          created_at: string | null;
+          description: string | null;
+          discount_active: boolean | null;
+          discount_percent: number | null;
+          final_price: number | null;
+          image_url: string[] | null;
+          name: string | null;
+          position: number | null;
+          price: number | null;
+          product_id: number | null;
+          product_sales: number | null;
+          review_count: number | null;
+          slug: string | null;
+          variant_id: number | null;
+          variant_sales: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "product_variants_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       public_profiles: {
         Row: {
           avatar_url: string | null;
           id: string | null;
           username: string | null;
         };
+        ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
           id?: string | null;

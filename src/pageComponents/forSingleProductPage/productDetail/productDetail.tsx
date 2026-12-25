@@ -8,21 +8,10 @@ import { useAddToWishlist } from "@/reactQuery/mutations/wishlist";
 import { useGetProductReviews } from "@/reactQuery/query/reviews";
 import ColorSwatches from "./colorSwatches";
 import { productSrcSet } from "@/lib/productImage";
-
-interface Product {
-  id: number;
-  name: string;
-  price: string | number;
-  category: string;
-  created_at: string;
-  description: string;
-  image_url: string[];
-  variant_group: string | null;
-  color: string | null;
-}
+import type { MappedProduct } from "@/supabase/products";
 
 interface ProductDetailProps {
-  product: Product;
+  product: MappedProduct;
 }
 
 const ProductDetail: React.FC<ProductDetailProps> = ({ product }) => {
@@ -31,8 +20,9 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product }) => {
   const { addToCart } = useCartContext();
   const { mutate: addToWishlistMutate } = useAddToWishlist();
 
+  // Reviews belong to the product, so every colour shows the same ones.
   const { data: reviews = [] } = useGetProductReviews({
-    productId: product.id.toString(),
+    productId: product.product_id.toString(),
   });
 
   const avgRating =
@@ -63,7 +53,7 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product }) => {
       return;
     }
     notify.success(t("common.addedToFavourites"));
-    addToWishlistMutate({ productId: product.id.toString(), userId: user.id });
+    addToWishlistMutate({ variantId: product.id, userId: user.id });
   };
 
   return (
