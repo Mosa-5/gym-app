@@ -14,6 +14,7 @@ export const usePlaceOrder = () => {
       items: {
         productId: number;
         name: string;
+        color?: string;
         price: number | string;
         quantity: number;
         category: string;

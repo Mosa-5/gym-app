@@ -13,6 +13,7 @@ import emptyCartSVG from "@/assets/undraw_empty-cart_574u.svg";
 import { useTranslation } from "react-i18next";
 import { crosshatchPattern } from "@/lib/crosshatchPattern";
 import CartItem from "./cartItem";
+import { useCartLines } from "@/context/cart/hooks/useCartLines";
 import {
   triggerClass,
   badgeClass,
@@ -31,13 +32,10 @@ import {
 
 const ShoppingCart = () => {
   const { t } = useTranslation();
-  const { cart, removeFromCart, changeQuantity } = useCartContext();
+  const { cart } = useCartContext();
 
-  const totalPrice = cart.reduce(
-    (total, product) => total + Number(product.price) * product.quantity,
-    0,
-  );
-
+  // The badge and count come from the stored cart, so no request is needed
+  // until the sheet opens.
   const totalItems = cart.reduce(
     (total, product) => total + product.quantity,
     0,
@@ -73,73 +71,94 @@ const ShoppingCart = () => {
           </SheetClose>
         </SheetHeader>
 
-        {/* Cart items */}
-        <div
-          className={scrollAreaClass()}
-          style={{
-            scrollbarWidth: "thin",
-            scrollbarColor: "#404040 transparent",
-          }}
-        >
-          {cart.length > 0 ? (
-            <div className={itemListClass()}>
-              {cart.map((product) => (
-                <CartItem
-                  key={product.id}
-                  product={product}
-                  changeQuantity={changeQuantity}
-                  removeFromCart={removeFromCart}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center h-full gap-5 py-10">
-              <div
-                className="relative w-40 h-40 2xl:w-52 2xl:h-52 rounded-full flex items-center justify-center overflow-hidden"
-                style={{
-                  background:
-                    "linear-gradient(135deg, rgb(var(--color-brand)) 0%, rgb(120 15 15) 100%)",
-                }}
-              >
-                <div
-                  className="absolute inset-0 pointer-events-none opacity-[0.06]"
-                  style={{
-                    backgroundImage: crosshatchPattern,
-                  }}
-                />
-                <img
-                  src={emptyCartSVG}
-                  alt=""
-                  className="relative w-24 h-24 2xl:w-32 2xl:h-32 object-contain"
-                />
-              </div>
-              <p className="text-neutral-500 text-sm 2xl:text-base font-medium">
-                {t("cart.emptyCartMenu")}
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        {cart.length > 0 && (
-          <div className={footerClass()}>
-            <div className="flex items-center justify-between mb-4">
-              <span className={subtotalLabelClass()}>{t("cart.subtotal")}</span>
-              <span className={subtotalValueClass()}>
-                ${totalPrice.toFixed(2)}
-              </span>
-            </div>
-            <SheetClose asChild>
-              <Link to="/dashboard/cartPage">
-                <button className={checkoutButtonClass()}>
-                  {t("cart.checkout")}
-                </button>
-              </Link>
-            </SheetClose>
-          </div>
-        )}
+        <MenuCartBody />
       </SheetContent>
     </Sheet>
+  );
+};
+
+/**
+ * The sheet's list and subtotal. A separate component because Radix mounts the
+ * sheet's content only while it's open, so the catalogue request for the cart
+ * runs on open, not on every page load (the cart button is in the header).
+ */
+const MenuCartBody = () => {
+  const { t } = useTranslation();
+  const { removeFromCart, changeQuantity } = useCartContext();
+  const { lines, totalCost, isLoading } = useCartLines();
+
+  // Blank while the first request is in flight, rather than flashing the
+  // empty-cart picture for a cart that has items.
+  if (isLoading) return <div className={scrollAreaClass()} />;
+
+  return (
+    <>
+      {/* Cart items */}
+      <div
+        className={scrollAreaClass()}
+        style={{
+          scrollbarWidth: "thin",
+          scrollbarColor: "#404040 transparent",
+        }}
+      >
+        {lines.length > 0 ? (
+          <div className={itemListClass()}>
+            {lines.map((product) => (
+              <CartItem
+                key={product.id}
+                product={product}
+                changeQuantity={changeQuantity}
+                removeFromCart={removeFromCart}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center h-full gap-5 py-10">
+            <div
+              className="relative w-40 h-40 2xl:w-52 2xl:h-52 rounded-full flex items-center justify-center overflow-hidden"
+              style={{
+                background:
+                  "linear-gradient(135deg, rgb(var(--color-brand)) 0%, rgb(120 15 15) 100%)",
+              }}
+            >
+              <div
+                className="absolute inset-0 pointer-events-none opacity-[0.06]"
+                style={{
+                  backgroundImage: crosshatchPattern,
+                }}
+              />
+              <img
+                src={emptyCartSVG}
+                alt=""
+                className="relative w-24 h-24 2xl:w-32 2xl:h-32 object-contain"
+              />
+            </div>
+            <p className="text-neutral-500 text-sm 2xl:text-base font-medium">
+              {t("cart.emptyCartMenu")}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Footer */}
+      {lines.length > 0 && (
+        <div className={footerClass()}>
+          <div className="flex items-center justify-between mb-4">
+            <span className={subtotalLabelClass()}>{t("cart.subtotal")}</span>
+            <span className={subtotalValueClass()}>
+              ${totalCost.toFixed(2)}
+            </span>
+          </div>
+          <SheetClose asChild>
+            <Link to="/dashboard/cartPage">
+              <button className={checkoutButtonClass()}>
+                {t("cart.checkout")}
+              </button>
+            </Link>
+          </SheetClose>
+        </div>
+      )}
+    </>
   );
 };
 

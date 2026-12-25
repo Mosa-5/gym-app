@@ -48,7 +48,7 @@ const ProductGrid: React.FC<{
     description: string;
     image_url: string[];
   }) => {
-    addToCart({ ...product, quantity: 1 });
+    addToCart(product.id);
   };
 
   const onAddToCart = (product: MappedProduct) => {

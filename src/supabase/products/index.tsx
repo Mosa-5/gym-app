@@ -154,6 +154,20 @@ export const getProductBySlug = async (slug: string) => {
   return data;
 };
 
+/** Specific colours by variant id, e.g. what's in the cart. Order not kept. */
+export const getVariantsByIds = async (ids: number[]) => {
+  const { data, error } = await supabase
+    .from("catalog")
+    .select("*")
+    .in("variant_id", ids);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
+};
+
 export const getProductListWithCategory = async (
   productType: string | undefined,
 ) => {

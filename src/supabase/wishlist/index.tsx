@@ -18,6 +18,7 @@ export const getWishlistedProducts = async (
       user_id,
       product:catalog!wishlist_variant_id_fkey (
         variant_id,
+        slug,
         name,
         color,
         description,
@@ -42,6 +43,7 @@ export type WishlistItem = {
   user_id: string | null;
   product: {
     variant_id: number;
+    slug: string | null;
     name: string | null;
     color: string | null;
     description: string | null;
@@ -59,6 +61,7 @@ export const mapWishlistItemData = (datalist: WishlistItem[]) => {
     product: {
       /** The variant id: the wishlist saves the exact colour. */
       id: data.product.variant_id,
+      slug: data.product.slug || "",
       name: data.product.name || "",
       color: data.product.color || "",
       description: data.product.description || "",

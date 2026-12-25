@@ -78,16 +78,7 @@ const CarouselForPages: React.FC<CarouselProps> = ({
   const handleAddToCart = (e: React.MouseEvent, product: MappedProduct) => {
     e.preventDefault();
     e.stopPropagation();
-    addToCart({
-      id: product.id,
-      name: product.name,
-      price: product.price,
-      quantity: 1,
-      category: product.category,
-      created_at: product.created_at,
-      description: product.description,
-      image_url: product.image_url,
-    });
+    addToCart(product.id);
     notify.success(t("common.addedToCart", { name: variantTitle(t, product) }));
   };
 

@@ -74,7 +74,7 @@ const ProductDetail: React.FC<ProductDetailProps> = ({
   const title = variantTitle(t, product);
 
   const handleAddToCart = () => {
-    addToCart({ ...product, quantity: 1 });
+    addToCart(product.id);
     notify.success(t("common.addedToCart", { name: title }));
   };
 

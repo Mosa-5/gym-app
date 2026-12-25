@@ -72,6 +72,7 @@ export const getUserReviews = async (
       `
       *,
       product:products!reviews_product_id_fkey (
+        slug,
         name,
         product_variants ( id, image_url, position )
       )
@@ -169,6 +170,7 @@ export const mapUserReviewsData = (datalist: Reviews[]) => {
       product: {
         image_url: firstVariant?.image_url || [""],
         name: data.product.name || "",
+        slug: data.product.slug,
         variant_id: firstVariant?.id,
       },
       id: data.id,
@@ -185,6 +187,7 @@ export type Reviews = {
   user_id: string | null;
   rating: string | null;
   product: {
+    slug: string;
     name: string;
     product_variants: {
       id: number;

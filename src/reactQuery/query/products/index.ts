@@ -6,11 +6,15 @@ import {
   getProductBySlug,
   getRelatedProducts,
   getSingleProduct,
+  getVariantsByIds,
   CatalogRow,
+  mapCatalogData,
+  MappedProduct,
   PaginatedProducts,
   ProductFilters,
 } from "@/supabase/products";
 import {
+  keepPreviousData,
   useQuery,
   UseQueryOptions,
   UseQueryResult,
@@ -142,5 +146,24 @@ export const useGetSingleProduct = <T>(
       return getSingleProduct(id);
     },
     ...queryOptions,
+  });
+};
+
+/**
+ * Catalogue rows for the given colours. The key uses the sorted ids, so
+ * changing a quantity or the cart's order doesn't refetch; adding a colour
+ * does, and keeps showing the previous rows meanwhile instead of emptying.
+ */
+export const useGetVariantsByIds = (
+  ids: number[],
+): UseQueryResult<MappedProduct[], Error> => {
+  const key = [...ids].sort((a, b) => a - b);
+
+  return useQuery<CatalogRow[], Error, MappedProduct[]>({
+    queryKey: ["variantsByIds", key],
+    queryFn: () => getVariantsByIds(key),
+    select: mapCatalogData,
+    enabled: key.length > 0,
+    placeholderData: keepPreviousData,
   });
 };

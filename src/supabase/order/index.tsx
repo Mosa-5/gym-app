@@ -9,6 +9,8 @@ export const placeOrder = async ({
   items: {
     productId: number;
     name: string;
+    /** Missing on orders placed before colour variants. */
+    color?: string;
     price: number | string;
     quantity: number;
     category: string;
@@ -87,6 +89,8 @@ export type Order = {
   item: {
     productId: number;
     name: string;
+    /** Missing on orders placed before colour variants. */
+    color?: string;
     price: number | string;
     quantity: number;
     category: string;

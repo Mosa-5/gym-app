@@ -1,19 +1,19 @@
 import React, { createContext, useState, useEffect, useMemo } from "react";
 
+/**
+ * What the cart stores: which colour, how many. Names, prices and images are
+ * read fresh from `catalog` when the cart is shown (see useCartLines), so a
+ * saved cart never shows a price from before a discount started or ended.
+ */
 export type CartItem = {
+  /** The variant id. */
   id: number;
-  name: string;
-  price: number | string;
   quantity: number;
-  category: string;
-  created_at: string;
-  description: string;
-  image_url: string[];
 };
 
 interface CartContextType {
   cart: CartItem[];
-  addToCart: (item: CartItem) => void;
+  addToCart: (variantId: number, quantity?: number) => void;
   removeFromCart: (id: number) => void;
   clearCart: () => void;
   changeQuantity: (id: number, action: "increment" | "decrement") => void;
@@ -22,17 +22,33 @@ interface CartContextType {
 // eslint-disable-next-line react-refresh/only-export-components
 export const CartContext = createContext<CartContextType | null>(null);
 
+/**
+ * Reads the saved cart. Carts saved before variants hold a whole product per
+ * item; their `id` is already the variant id, so they keep working once
+ * trimmed to id and quantity. Entries that aren't usable are dropped rather
+ * than breaking the cart.
+ */
+const loadCart = (): CartItem[] => {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem("cart") ?? "[]");
+    if (!Array.isArray(stored)) return [];
+
+    return stored.flatMap((entry) => {
+      const id = Number(entry?.id);
+      const quantity = Number(entry?.quantity);
+      return Number.isInteger(id) && Number.isInteger(quantity) && quantity > 0
+        ? [{ id, quantity }]
+        : [];
+    });
+  } catch {
+    return [];
+  }
+};
+
 export const CartProvider: React.FC<React.PropsWithChildren> = ({
   children,
 }) => {
-  const [cart, setCart] = useState<CartItem[]>(() => {
-    try {
-      const storedCart = localStorage.getItem("cart");
-      return storedCart ? JSON.parse(storedCart) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [cart, setCart] = useState<CartItem[]>(loadCart);
 
   useEffect(() => {
     try {
@@ -42,19 +58,17 @@ export const CartProvider: React.FC<React.PropsWithChildren> = ({
     }
   }, [cart]);
 
-  const addToCart = (item: CartItem) => {
+  const addToCart = (variantId: number, quantity = 1) => {
     setCart((prevCart) => {
-      const existingItem = prevCart.find((cartItem) => cartItem.id === item.id);
+      const existingItem = prevCart.find((item) => item.id === variantId);
       if (existingItem) {
-        // Update quantity if item already exists
-        return prevCart.map((cartItem) =>
-          cartItem.id === item.id
-            ? { ...cartItem, quantity: cartItem.quantity + item.quantity }
-            : cartItem,
+        return prevCart.map((item) =>
+          item.id === variantId
+            ? { ...item, quantity: item.quantity + quantity }
+            : item,
         );
       }
-      // Add new item to cart
-      return [...prevCart, item];
+      return [...prevCart, { id: variantId, quantity }];
     });
   };
 
