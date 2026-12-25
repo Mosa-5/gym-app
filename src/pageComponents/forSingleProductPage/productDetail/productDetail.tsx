@@ -8,7 +8,7 @@ import { useAddToWishlist } from "@/reactQuery/mutations/wishlist";
 import { useGetProductReviews } from "@/reactQuery/query/reviews";
 import ColorSwatches from "./colorSwatches";
 import { productSrcSet } from "@/lib/productImage";
-import { colorLabel } from "@/lib/productVariants";
+import { variantTitle } from "@/lib/productVariants";
 import type { MappedProduct } from "@/supabase/products";
 
 /** Shared by the main image and the preloads, so both pick the same file. */
@@ -71,7 +71,7 @@ const ProductDetail: React.FC<ProductDetailProps> = ({
     }
   };
 
-  const title = `${product.name} - ${colorLabel(t, product.color)}`;
+  const title = variantTitle(t, product);
 
   const handleAddToCart = () => {
     addToCart({ ...product, quantity: 1 });

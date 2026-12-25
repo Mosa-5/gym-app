@@ -12,6 +12,7 @@ import type { FilterState } from "@/pageComponents/forProducts/filter/filter";
 import noDataSVG from "@/assets/undraw_no-data_ig65.svg";
 import "@/pageComponents/loader/loader.css";
 import { useTranslation } from "react-i18next";
+import { variantTitle } from "@/lib/productVariants";
 import { crosshatchPattern } from "@/lib/crosshatchPattern";
 
 const gridContainer = {
@@ -51,7 +52,9 @@ const ProductGrid: React.FC<{
   };
 
   const onAddToCart = (product: MappedProduct) => {
-    notify.success(t("products.addedToCart", { name: product.name }));
+    notify.success(
+      t("products.addedToCart", { name: variantTitle(t, product) }),
+    );
     handleAddToCart(product);
   };
 

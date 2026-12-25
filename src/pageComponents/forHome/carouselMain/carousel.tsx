@@ -21,6 +21,7 @@ import { useAddToWishlist } from "@/reactQuery/mutations/wishlist";
 import SectionHeading from "@/pageComponents/forHome/sectionHeading/sectionHeading";
 import CarouselCard from "./carouselCard";
 import { useTranslation } from "react-i18next";
+import { variantTitle } from "@/lib/productVariants";
 
 interface CarouselProps {
   headerText: string;
@@ -87,7 +88,7 @@ const CarouselForPages: React.FC<CarouselProps> = ({
       description: product.description,
       image_url: product.image_url,
     });
-    notify.success(t("common.addedToCart", { name: product.name }));
+    notify.success(t("common.addedToCart", { name: variantTitle(t, product) }));
   };
 
   const handleFavourite = (e: React.MouseEvent, variantId: number) => {

@@ -7,7 +7,8 @@ import { carouselItem, card, cardContent, image } from "./carousel.styles";
 import { crosshatchPattern } from "@/lib/crosshatchPattern";
 import { useTranslation } from "react-i18next";
 import { productSrcSet } from "@/lib/productImage";
-import { productPath } from "@/lib/productVariants";
+import { productPath, variantTitle } from "@/lib/productVariants";
+import CardPrice from "@/pageComponents/cardPrice/cardPrice";
 
 interface CarouselCardProps {
   product: MappedProduct;
@@ -24,6 +25,7 @@ const CarouselCard: React.FC<CarouselCardProps> = ({
   onAddToWishlist,
 }) => {
   const { t } = useTranslation();
+  const title = variantTitle(t, product);
 
   return (
     <CarouselItem className={carouselItem()}>
@@ -54,7 +56,7 @@ const CarouselCard: React.FC<CarouselCardProps> = ({
                 src={product.image_url[0]}
                 srcSet={productSrcSet(product.image_url[0])}
                 sizes="(min-width: 1600px) 288px, (min-width: 1024px) 224px, (min-width: 640px) 160px, 144px"
-                alt={product.name}
+                alt={title}
                 loading="lazy"
                 // Only the 1:1 ratio is used, not these pixel values — the CSS
                 // above still sets the rendered size. Without it the card has no
@@ -64,14 +66,19 @@ const CarouselCard: React.FC<CarouselCardProps> = ({
                 height={768}
                 className={image()}
               />
-              <p className="text-sm 2xl:text-lg font-semibold text-start w-full max-w-60 tracking-wide text-white truncate">
-                {product.name}
+              {/* title: the full name on hover when a long colour truncates it. */}
+              <p
+                title={title}
+                className="text-sm 2xl:text-lg font-semibold text-start w-full max-w-60 tracking-wide text-white truncate"
+              >
+                {title}
               </p>
               <div className="flex flex-col items-stretch gap-2 sm:gap-3 w-full max-w-60">
                 <div className="flex items-center justify-between gap-3 sm:gap-5">
-                  <p className="text-2xl 2xl:text-3xl font-black text-white">
-                    ${Number(product.price).toFixed(2)}
-                  </p>
+                  <CardPrice
+                    product={product}
+                    className="text-2xl 2xl:text-3xl"
+                  />
                   <div className="flex items-center gap-1">
                     {/* Mobile: single star + numeric rating */}
                     <div className="flex sm:hidden items-center gap-1">

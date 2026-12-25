@@ -9,7 +9,7 @@ import NotFound from "@/pages/notFoundPage";
 import { useGetProductBySlug } from "@/reactQuery/query/products";
 import { mapCatalogData } from "@/supabase/products";
 import { useDocumentMeta } from "@/convenienceTools/useDocumentMeta";
-import { colorLabel } from "@/lib/productVariants";
+import { variantTitle } from "@/lib/productVariants";
 
 /**
  * /dashboard/products/:slug?variant=:id
@@ -55,9 +55,7 @@ const SingleProductPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [variant?.id, requestedId]);
 
-  const title = variant
-    ? `${variant.name} - ${colorLabel(t, variant.color)}`
-    : undefined;
+  const title = variant ? variantTitle(t, variant) : undefined;
 
   // Left undefined while loading so the tab shows the site default rather than
   // "undefined | GymGear"; it fills in once the product arrives. The canonical

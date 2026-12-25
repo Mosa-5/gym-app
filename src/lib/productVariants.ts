@@ -43,3 +43,13 @@ export const colorLabel = (t: TFunction, color: string): string =>
  */
 export const productPath = (variant: { slug: string; id: number }) =>
   `/dashboard/products/${variant.slug}?variant=${variant.id}`;
+
+/**
+ * "Lever Belt - Green": how a single colour is named wherever it stands alone,
+ * on a card, in a page title or a toast, since the name alone is shared by all
+ * colours of the product.
+ */
+export const variantTitle = (
+  t: TFunction,
+  variant: { name: string; color: string },
+): string => `${variant.name} - ${colorLabel(t, variant.color)}`;
